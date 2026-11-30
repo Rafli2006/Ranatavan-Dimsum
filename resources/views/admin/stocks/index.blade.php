@@ -16,17 +16,12 @@
             </span>
 
             <h2>Manajemen Stok</h2>
-
-            <p>
-                Pantau dan kelola persediaan produk Ranatavan Dimsum.
-            </p>
+            <p>Pantau dan kelola persediaan produk Ranatavan Dimsum.</p>
         </div>
 
-        <div class="header-actions">
-            <a href="{{ route('admin.dashboard') }}" class="btn-dashboard">
-                <i class="bi bi-arrow-left"></i> Dashboard
-            </a>
-        </div>
+        <a href="{{ route('admin.dashboard') }}" class="btn-dashboard">
+            <i class="bi bi-arrow-left"></i> Dashboard
+        </a>
     </div>
 
     {{-- ALERT --}}
@@ -51,11 +46,11 @@
     {{-- RINGKASAN --}}
     <div class="stock-summary">
 
-        <div class="stock-summary-card">
+        <div class="summary-card">
             <div class="summary-icon orange">
                 <i class="bi bi-box-seam"></i>
             </div>
-            <div>
+            <div class="summary-info">
                 <span>Total Persediaan</span>
                 <h3>{{ number_format($totalStock) }}</h3>
                 <small>Unit seluruh ukuran aktif</small>
@@ -63,11 +58,11 @@
             <div class="summary-decoration">📦</div>
         </div>
 
-        <div class="stock-summary-card">
+        <div class="summary-card">
             <div class="summary-icon peach">
                 <i class="bi bi-exclamation-triangle"></i>
             </div>
-            <div>
+            <div class="summary-info">
                 <span>Stok Menipis</span>
                 <h3>{{ number_format($lowStock) }}</h3>
                 <small>Ukuran dengan stok maksimal 5</small>
@@ -75,26 +70,26 @@
             <div class="summary-decoration">⚠️</div>
         </div>
 
-        <div class="stock-summary-card">
+        <div class="summary-card">
             <div class="summary-icon green">
                 <i class="bi bi-clock-history"></i>
             </div>
-            <div>
-                <span>Riwayat Terbaru</span>
-                <h3>{{ $histories->count() }}</h3>
-                <small>Perubahan stok terakhir</small>
+            <div class="summary-info">
+                <span>Total Riwayat</span>
+                <h3>{{ number_format($historyTotal) }}</h3>
+                <small>Seluruh perubahan stok</small>
             </div>
             <div class="summary-decoration">📋</div>
         </div>
 
     </div>
 
-    {{-- DAFTAR STOK --}}
-    <div class="stock-table-card">
+    {{-- DAFTAR PERSEDIAAN --}}
+    <div class="stock-card">
 
-        <div class="table-card-header">
-            <div class="table-heading">
-                <div class="table-heading-icon">
+        <div class="card-heading">
+            <div class="heading-left">
+                <div class="heading-icon">
                     <i class="bi bi-boxes"></i>
                 </div>
                 <div>
@@ -103,10 +98,10 @@
                 </div>
             </div>
 
-            <div class="product-count">
+            <span class="product-count">
                 <i class="bi bi-box"></i>
-                {{ $products->count() }} Produk
-            </div>
+                {{ $products->sum(fn($product) => $product->sizes->count()) }} Ukuran Produk
+            </span>
         </div>
 
         <div class="table-responsive">
@@ -127,13 +122,13 @@
                     @php $no = 1; @endphp
 
                     @forelse($products as $product)
-                        @foreach($product->sizes->where('is_active', true) as $size)
+                        @foreach($product->sizes as $size)
                             <tr>
                                 <td>{{ $no++ }}</td>
 
                                 <td>
                                     <div class="stock-product">
-                                        <div class="stock-product-icon">🥟</div>
+                                        <div class="product-icon">🥟</div>
                                         <strong>{{ $product->name }}</strong>
                                     </div>
                                 </td>
@@ -170,7 +165,7 @@
                                 </td>
 
                                 <td>
-                                    <button class="btn-stock"
+                                    <button type="button" class="btn-stock"
                                         data-bs-toggle="modal"
                                         data-bs-target="#modalStok{{ $size->id }}">
                                         <i class="bi bi-pencil-square"></i>
@@ -179,7 +174,6 @@
                                 </td>
                             </tr>
                         @endforeach
-
                     @empty
                         <tr>
                             <td colspan="7">
@@ -196,12 +190,12 @@
         </div>
     </div>
 
-    {{-- RIWAYAT --}}
-    <div class="stock-table-card history-card">
+    {{-- RIWAYAT PERUBAHAN STOK --}}
+    <div class="stock-card history-card">
 
-        <div class="table-card-header">
-            <div class="table-heading">
-                <div class="table-heading-icon">
+        <div class="card-heading">
+            <div class="heading-left">
+                <div class="heading-icon">
                     <i class="bi bi-clock-history"></i>
                 </div>
                 <div>
@@ -209,6 +203,50 @@
                     <p>Catatan aktivitas penambahan dan pengurangan stok.</p>
                 </div>
             </div>
+
+            <span class="product-count">
+                <i class="bi bi-journal-text"></i>
+                {{ $histories->total() }} Riwayat
+            </span>
+        </div>
+
+        {{-- FILTER RIWAYAT --}}
+        <div class="history-filter">
+            <form action="{{ route('admin.stok.index') }}" method="GET">
+                <div class="filter-search">
+                    <label for="search">Cari Riwayat</label>
+                    <div class="search-input">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="search" name="search"
+                            value="{{ request('search') }}"
+                            placeholder="Cari produk, petugas, atau keterangan...">
+                    </div>
+                </div>
+
+                <div class="filter-date">
+                    <label for="tanggal_mulai">Tanggal Mulai</label>
+                    <input type="date" id="tanggal_mulai"
+                        name="tanggal_mulai"
+                        value="{{ request('tanggal_mulai') }}">
+                </div>
+
+                <div class="filter-date">
+                    <label for="tanggal_akhir">Tanggal Akhir</label>
+                    <input type="date" id="tanggal_akhir"
+                        name="tanggal_akhir"
+                        value="{{ request('tanggal_akhir') }}">
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn-filter">
+                        <i class="bi bi-funnel"></i> Cari
+                    </button>
+
+                    <a href="{{ route('admin.stok.index') }}" class="btn-reset">
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </a>
+                </div>
+            </form>
         </div>
 
         <div class="table-responsive">
@@ -230,25 +268,47 @@
                 <tbody>
                     @forelse($histories as $history)
                         <tr>
-                            <td>{{ $loop->iteration }}</td>
+                            <td>{{ $histories->firstItem() + $loop->index }}</td>
 
-                            <td>{{ $history->created_at->format('d/m/Y H:i') }}</td>
+                            <td>
+                                <span class="date-text">
+                                    {{ $history->created_at->format('d/m/Y') }}
+                                </span>
+                                <small class="time-text">
+                                    {{ $history->created_at->format('H:i') }}
+                                </small>
+                            </td>
 
-                            <td>{{ $history->product->name ?? '-' }}</td>
+                            <td>
+                                <strong class="history-product">
+                                    {{ $history->product->name ?? '-' }}
+                                </strong>
+                            </td>
 
-                            <td>{{ $history->productSize->name ?? '-' }}</td>
+                            <td>
+                                <span class="size-label">
+                                    {{ $history->productSize->name ?? '-' }}
+                                </span>
+                            </td>
 
                             <td>
                                 @if($history->type == 'masuk')
-                                    <span class="stock-status available">Masuk</span>
+                                    <span class="stock-status available">
+                                        <i class="bi bi-plus-circle-fill"></i> Masuk
+                                    </span>
                                 @else
-                                    <span class="stock-status empty">Keluar</span>
+                                    <span class="stock-status empty">
+                                        <i class="bi bi-dash-circle-fill"></i> Keluar
+                                    </span>
                                 @endif
                             </td>
 
-                            <td><strong>{{ $history->quantity }}</strong></td>
-                            <td>{{ $history->stock_before }}</td>
-                            <td>{{ $history->stock_after }}</td>
+                            <td>
+                                <strong>{{ number_format($history->quantity) }}</strong>
+                            </td>
+
+                            <td>{{ number_format($history->stock_before) }}</td>
+                            <td>{{ number_format($history->stock_after) }}</td>
                             <td>{{ $history->user->name ?? '-' }}</td>
                         </tr>
                     @empty
@@ -256,8 +316,8 @@
                             <td colspan="9">
                                 <div class="empty-state">
                                     <div>📋</div>
-                                    <h5>Belum Ada Riwayat</h5>
-                                    <p>Aktivitas perubahan stok akan muncul di sini.</p>
+                                    <h5>Riwayat Tidak Ditemukan</h5>
+                                    <p>Belum ada aktivitas stok yang sesuai dengan pencarian.</p>
                                 </div>
                             </td>
                         </tr>
@@ -265,11 +325,24 @@
                 </tbody>
             </table>
         </div>
+
+        {{-- PAGINATION --}}
+        @if($histories->hasPages())
+            <div class="pagination-wrapper">
+                <div class="pagination-info">
+                    Menampilkan {{ $histories->firstItem() }}–{{ $histories->lastItem() }}
+                    dari {{ $histories->total() }} riwayat
+                </div>
+
+                {{ $histories->links() }}
+            </div>
+        @endif
+
     </div>
 
     {{-- MODAL KELOLA STOK --}}
     @foreach($products as $product)
-        @foreach($product->sizes->where('is_active', true) as $size)
+        @foreach($product->sizes as $size)
 
             <div class="modal fade" id="modalStok{{ $size->id }}" tabindex="-1">
                 <div class="modal-dialog modal-dialog-centered">
@@ -280,6 +353,7 @@
                                 <span class="header-label">PERSEDIAAN PRODUK</span>
                                 <h5 class="modal-title">Kelola Stok</h5>
                             </div>
+
                             <button type="button" class="btn-close"
                                 data-bs-dismiss="modal"></button>
                         </div>
@@ -331,10 +405,13 @@
 
                             <div class="modal-footer">
                                 <button type="button" class="btn-cancel"
-                                    data-bs-dismiss="modal">Batal</button>
+                                    data-bs-dismiss="modal">
+                                    Batal
+                                </button>
 
                                 <button type="submit" class="btn-save-stock">
-                                    <i class="bi bi-check-lg"></i> Simpan Perubahan
+                                    <i class="bi bi-check-lg"></i>
+                                    Simpan Perubahan
                                 </button>
                             </div>
                         </form>
@@ -365,6 +442,7 @@
     padding: 30px;
 }
 
+/* HEADER */
 .stock-header {
     display: flex;
     justify-content: space-between;
@@ -388,7 +466,7 @@
 
 .stock-header h2 {
     color: #563321;
-    font-family: 'Playfair Display', serif;
+    font-family: inherit;
     font-size: 29px;
     font-weight: 700;
     margin-bottom: 7px;
@@ -400,7 +478,12 @@
     margin: 0;
 }
 
-.btn-dashboard, .btn-stock, .btn-save-stock, .btn-cancel {
+.btn-dashboard,
+.btn-stock,
+.btn-save-stock,
+.btn-cancel,
+.btn-filter,
+.btn-reset {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -414,16 +497,19 @@
 }
 
 .btn-dashboard {
-    color: #70452c;
-    border: 1px solid #dfc8b5;
-    background: white;
+    background: #ffffff;
+    color: #75472e;
+    border: 1px solid #ead8ca;
 }
 
 .btn-dashboard:hover {
-    color: white;
-    background: #70452c;
+    background: #fff0e4;
+    color: #d95d16;
+    border-color: #f5bd91;
+    transform: translateY(-2px);
 }
 
+/* RINGKASAN */
 .stock-summary {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -431,7 +517,7 @@
     margin-bottom: 25px;
 }
 
-.stock-summary-card {
+.summary-card {
     position: relative;
     display: flex;
     align-items: center;
@@ -444,7 +530,8 @@
     box-shadow: 0 5px 20px rgba(74,48,29,.04);
 }
 
-.summary-icon, .table-heading-icon {
+.summary-icon,
+.heading-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -470,19 +557,19 @@
     color: #438b60;
 }
 
-.stock-summary-card span {
+.summary-info span {
     color: #918477;
     font-size: 12px;
 }
 
-.stock-summary-card h3 {
+.summary-info h3 {
     color: #563321;
     font-size: 25px;
     font-weight: 800;
     margin: 3px 0;
 }
 
-.stock-summary-card small {
+.summary-info small {
     color: #a99b8e;
     font-size: 10px;
 }
@@ -495,7 +582,8 @@
     opacity: .13;
 }
 
-.stock-table-card {
+/* KARTU TABEL */
+.stock-card {
     overflow: hidden;
     margin-bottom: 24px;
     background: white;
@@ -504,7 +592,7 @@
     box-shadow: 0 5px 22px rgba(74,48,29,.045);
 }
 
-.table-card-header {
+.card-heading {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -513,27 +601,27 @@
     border-bottom: 1px solid #f1e9e1;
 }
 
-.table-heading {
+.heading-left {
     display: flex;
     align-items: center;
     gap: 13px;
 }
 
-.table-heading-icon {
+.heading-icon {
     width: 42px;
     height: 42px;
     background: #fff0e3;
     color: #bd7541;
 }
 
-.table-heading h5 {
+.card-heading h5 {
     color: #563321;
     font-size: 14px;
     font-weight: 800;
     margin: 0 0 4px;
 }
 
-.table-heading p {
+.card-heading p {
     color: #a09184;
     font-size: 11px;
     margin: 0;
@@ -546,17 +634,20 @@
     color: #a96837;
     font-size: 11px;
     font-weight: 700;
+    white-space: nowrap;
 }
 
+/* TABEL */
 .stock-table {
     min-width: 850px;
+    margin-bottom: 0;
 }
 
 .stock-table thead th {
-    background: #faf4ed;
-    color: #80573b;
+    background: linear-gradient(110deg, #f07828, #ed6820);
+    color: white;
     padding: 15px 14px;
-    border-bottom: 1px solid #f0e8df;
+    border: none;
     font-size: 10px;
     font-weight: 800;
     letter-spacing: .5px;
@@ -571,6 +662,10 @@
     border-color: #f4eee8;
 }
 
+.stock-table tbody tr:hover {
+    background: #fffaf6;
+}
+
 .stock-product {
     display: flex;
     align-items: center;
@@ -578,7 +673,7 @@
     color: #563321;
 }
 
-.stock-product-icon {
+.product-icon {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -590,6 +685,7 @@
 }
 
 .size-label {
+    display: inline-block;
     padding: 5px 9px;
     border-radius: 7px;
     color: #93613d;
@@ -630,18 +726,137 @@
 }
 
 .btn-stock {
+    padding: 8px 11px;
+    color: #8a5734;
     border: 1px solid #e8d3c0;
     background: #fff6ed;
-    color: #8a5734;
-    padding: 8px 11px;
 }
 
 .btn-stock:hover {
-    background: #70452c;
     color: white;
     border-color: #70452c;
+    background: #70452c;
 }
 
+/* FILTER RIWAYAT */
+.history-filter {
+    padding: 18px 23px;
+    background: #fffdfb;
+    border-bottom: 1px solid #f1e9e1;
+}
+
+.history-filter form {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.filter-search {
+    flex: 1;
+    min-width: 220px;
+}
+
+.filter-date {
+    width: 165px;
+}
+
+.filter-search label,
+.filter-date label {
+    display: block;
+    color: #80573b;
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 7px;
+}
+
+.search-input {
+    position: relative;
+}
+
+.search-input i {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    transform: translateY(-50%);
+    color: #b49b87;
+    font-size: 13px;
+}
+
+.search-input input {
+    padding-left: 35px;
+}
+
+.history-filter input {
+    width: 100%;
+    height: 39px;
+    padding: 8px 11px;
+    border: 1px solid #eadfd4;
+    border-radius: 8px;
+    background: white;
+    color: #70452c;
+    font-size: 11px;
+    outline: none;
+}
+
+.history-filter input:focus {
+    border-color: #ed7628;
+    box-shadow: 0 0 0 3px rgba(237,118,40,.10);
+}
+
+.filter-actions {
+    display: flex;
+    gap: 7px;
+}
+
+.btn-filter {
+    height: 39px;
+    padding: 8px 15px;
+    color: white;
+    border: 1px solid #ed7628;
+    background: #ed7628;
+}
+
+.btn-filter:hover {
+    color: white;
+    background: #d95e17;
+}
+
+.btn-reset {
+    height: 39px;
+    padding: 8px 13px;
+    color: #80573b;
+    border: 1px solid #e5d6c8;
+    background: white;
+}
+
+.btn-reset:hover {
+    color: white;
+    background: #70452c;
+}
+
+/* RIWAYAT */
+.history-product {
+    color: #563321;
+}
+
+.date-text,
+.time-text {
+    display: block;
+}
+
+.date-text {
+    color: #716358;
+    font-weight: 700;
+}
+
+.time-text {
+    color: #a99b8e;
+    font-size: 10px;
+    margin-top: 3px;
+}
+
+/* EMPTY STATE */
 .empty-state {
     padding: 40px 15px;
     text-align: center;
@@ -660,12 +875,50 @@
 .empty-state p {
     color: #a09184;
     font-size: 12px;
+    margin-bottom: 0;
 }
 
+/* PAGINATION */
+.pagination-wrapper {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 17px 23px;
+    border-top: 1px solid #f1e9e1;
+}
+
+.pagination-info {
+    color: #998477;
+    font-size: 11px;
+}
+
+.pagination-wrapper nav {
+    margin-left: auto;
+}
+
+.pagination-wrapper .pagination {
+    margin-bottom: 0;
+}
+
+.pagination-wrapper .page-link {
+    color: #80573b;
+    border-color: #eadfd4;
+    font-size: 11px;
+}
+
+.pagination-wrapper .page-item.active .page-link {
+    color: white;
+    border-color: #ed7628;
+    background: #ed7628;
+}
+
+/* MODAL */
 .stock-modal {
+    overflow: hidden;
     border: none;
     border-radius: 16px;
-    overflow: hidden;
 }
 
 .stock-modal .modal-header {
@@ -748,6 +1001,12 @@
     border-radius: 9px;
 }
 
+.stock-modal .form-control:focus,
+.stock-modal .form-select:focus {
+    border-color: #ed7628;
+    box-shadow: 0 0 0 3px rgba(237,118,40,.10);
+}
+
 .stock-modal .modal-footer {
     padding: 15px 22px;
     border-top: 1px solid #f0e8df;
@@ -761,15 +1020,16 @@
 
 .btn-save-stock {
     color: white;
-    background: #70452c;
-    border: 1px solid #70452c;
+    background: #ed7628;
+    border: 1px solid #ed7628;
 }
 
 .btn-save-stock:hover {
-    background: #4e3020;
     color: white;
+    background: #d95e17;
 }
 
+/* FOOTER */
 .stock-footer {
     display: flex;
     justify-content: center;
@@ -784,6 +1044,7 @@
     color: #80573b;
 }
 
+/* RESPONSIVE */
 @media(max-width: 900px) {
     .stock-summary {
         grid-template-columns: repeat(2, 1fr);
@@ -798,6 +1059,7 @@
     .stock-header {
         padding: 21px;
         align-items: flex-start;
+        flex-direction: column;
     }
 
     .stock-header h2 {
@@ -808,9 +1070,41 @@
         grid-template-columns: 1fr;
     }
 
-    .table-card-header {
+    .card-heading {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .filter-search,
+    .filter-date {
+        width: 100%;
+        min-width: 100%;
+    }
+
+    .filter-actions {
+        width: 100%;
+    }
+
+    .filter-actions button,
+    .filter-actions a {
+        flex: 1;
+    }
+
+    .pagination-wrapper {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .stock-page .btn-dashboard:hover,
+    .stock-page .btn-dashboard:focus {
+        background-color: #fff0e5 !important;
+        color: #ed7628 !important;
+        border-color: #ffb27c !important;
+        box-shadow: none !important;
+    }
+
+    .stock-page .btn-dashboard {
+        transition: all 0.2s ease;
     }
 }
 </style>

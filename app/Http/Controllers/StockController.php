@@ -7,34 +7,94 @@ use App\Models\ProductSize;
 use App\Models\StockHistory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class StockController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with(['category', 'variant', 'sizes'])
-            ->latest()
-            ->get();
+        $request->validate([
+            'search' => 'nullable|string|max:100',
+            'tanggal_mulai' => 'nullable|date',
+            'tanggal_akhir' => 'nullable|date|after_or_equal:tanggal_mulai',
+        ]);
 
-        $totalStock = ProductSize::where('is_active', true)->sum('stock');
+        // Daftar produk dan ukuran aktif
+        $products = Product::with([
+            'category',
+            'variant',
+            'sizes' => function ($query) {
+                $query->where('is_active', true);
+            }
+        ])
+        ->whereHas('sizes', function ($query) {
+            $query->where('is_active', true);
+        })
+        ->latest()
+        ->get();
+
+        // Ringkasan persediaan
+        $totalStock = ProductSize::where('is_active', true)
+            ->sum('stock');
 
         $lowStock = ProductSize::where('is_active', true)
             ->where('stock', '<=', 5)
             ->count();
 
-        $histories = StockHistory::with([
+        // Query riwayat stok
+        $historyQuery = StockHistory::with([
             'product',
             'productSize',
             'user'
-        ])->latest('created_at')
-          ->take(10)
-          ->get();
+        ])->latest('created_at');
+
+        // Pencarian
+        if ($request->filled('search')) {
+            $search = $request->search;
+
+            $historyQuery->where(function ($query) use ($search) {
+                $query->where('description', 'like', "%{$search}%")
+                    ->orWhereHas('product', function ($productQuery) use ($search) {
+                        $productQuery->where('name', 'like', "%{$search}%");
+                    })
+                    ->orWhereHas('user', function ($userQuery) use ($search) {
+                        $userQuery->where('name', 'like', "%{$search}%");
+                    });
+            });
+        }
+
+        // Filter tanggal mulai
+        if ($request->filled('tanggal_mulai')) {
+            $historyQuery->whereDate(
+                'created_at',
+                '>=',
+                $request->tanggal_mulai
+            );
+        }
+
+        // Filter tanggal akhir
+        if ($request->filled('tanggal_akhir')) {
+            $historyQuery->whereDate(
+                'created_at',
+                '<=',
+                $request->tanggal_akhir
+            );
+        }
+
+        // Total seluruh riwayat sesuai filter
+        $historyTotal = (clone $historyQuery)->count();
+
+        // Pagination riwayat
+        $histories = $historyQuery
+            ->paginate(10)
+            ->withQueryString();
 
         return view('admin.stocks.index', compact(
             'products',
             'totalStock',
             'lowStock',
-            'histories'
+            'histories',
+            'historyTotal'
         ));
     }
 
@@ -60,7 +120,7 @@ class StockController extends Controller
                 $stockAfter = $stockBefore + $quantity;
             } else {
                 if ($quantity > $stockBefore) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
+                    throw ValidationException::withMessages([
                         'quantity' => 'Stok tidak mencukupi untuk dikurangi.'
                     ]);
                 }
@@ -100,4 +160,3 @@ class StockController extends Controller
             ->with('success', 'Stok berhasil diperbarui.');
     }
 }
-
