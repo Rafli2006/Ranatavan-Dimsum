@@ -57,10 +57,9 @@
                 <span>Manajemen Stok</span>
             </a>
 
-            <a href="#" class="sidebar-link disabled-link">
+           <a href="{{ route('admin.laporan.index') }}" class="sidebar-link">
                 <i class="bi bi-receipt"></i>
                 <span>Laporan Penjualan</span>
-                <small>Segera</small>
             </a>
 
         </nav>

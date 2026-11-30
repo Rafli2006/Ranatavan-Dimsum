@@ -11,6 +11,7 @@ use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\VariantController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\TransaksiController;
+use App\Http\Controllers\LaporanController;
 
 
 // Halaman utama
@@ -67,6 +68,16 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::patch('/kasir/{id}/status', [KasirManagementController::class, 'toggleStatus'])
             ->name('kasir.toggleStatus');
+
+        // Laporan Penjualan
+        Route::get('/laporan', [LaporanController::class, 'index'])
+            ->name('laporan.index');
+
+        Route::get('/laporan/detail/{id}', [LaporanController::class, 'show'])
+            ->name('laporan.detail');
+
+        Route::get('/laporan/cetak-pdf', [LaporanController::class, 'cetakPdf'])
+            ->name('laporan.cetak-pdf');
     });
 
 // ======================================
