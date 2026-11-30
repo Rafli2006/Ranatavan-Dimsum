@@ -75,7 +75,7 @@
                     @endphp
 
                     @forelse($products as $product)
-                        @foreach($product->sizes->where('is_active', true) as $size)
+                        @foreach($product->sizes as $size)
                             @php
                                 $namaProduk = $normalisasi($product->name ?? '');
                                 $namaVarian = $normalisasi($product->variant->name ?? '');
@@ -117,18 +117,15 @@
 
                                 $hargaSatuan = (float) ($size->price ?? 0);
                                 $stokAngka = (int) ($size->stock ?? 0);
+                                $stokHabis = $stokAngka <= 0;
                                 $estimasiPerPcs = $pcsAngka > 0 ? (int) round($hargaSatuan / $pcsAngka) : null;
-                                $nilaiStok = (int) round($hargaSatuan * $stokAngka);
 
                                 if (str_contains($gabungan, 'bakar')) {
                                     $metodeMasak = 'Dipanggang / Dibakar';
-                                    $saranPenyajian = 'Disajikan hangat langsung setelah dibakar agar aroma smoky keluar maksimal.';
                                 } elseif (str_contains($gabungan, 'goreng')) {
                                     $metodeMasak = 'Digoreng Crispy';
-                                    $saranPenyajian = 'Nikmat disantap selagi hangat dengan tekstur luar renyah dan isian lembut.';
                                 } else {
                                     $metodeMasak = 'Dikukus Lembut';
-                                    $saranPenyajian = 'Dikukus fresh sehingga tekstur daging dan kulit tetap lembut dan juicy.';
                                 }
 
                                 if (str_contains($gabungan, 'mentai')) {
@@ -142,7 +139,7 @@
 
                             <div class="col-md-6 col-xl-4">
 
-                                <div class="product-card">
+                                <div class="product-card {{ $stokHabis ? 'is-out-of-stock' : '' }}">
 
                                     <div class="product-image">
                                         @if($urlGambarTampil)
@@ -167,10 +164,6 @@
                                             Rp {{ number_format($hargaSatuan, 0, ',', '.') }}
                                         </strong>
 
-                                        <small>
-                                            Stok: {{ $stokAngka }}
-                                        </small>
-
                                         <button
                                             type="button"
                                             class="add-product"
@@ -183,16 +176,18 @@
                                             data-price="{{ $hargaSatuan }}"
                                             data-per-pcs="{{ $estimasiPerPcs ?? 0 }}"
                                             data-stock="{{ $stokAngka }}"
-                                            data-stock-value="{{ $nilaiStok }}"
                                             data-cooking="{{ $metodeMasak }}"
                                             data-flavor="{{ $profilRasa }}"
-                                            data-serving="{{ $saranPenyajian }}"
                                             data-image="{{ $urlGambarTampil ?? '' }}"
                                             data-description="{{ $deskripsiDb }}"
-                                            {{ $stokAngka < 1 ? 'disabled' : '' }}
+                                            {{ $stokHabis ? 'disabled' : '' }}
                                         >
-                                            <i class="bi bi-plus-lg"></i>
-                                            Tambahkan
+                                            @if($stokHabis)
+                                                Stok Habis
+                                            @else
+                                                <i class="bi bi-plus-lg"></i>
+                                                Tambahkan
+                                            @endif
                                         </button>
                                     </div>
 
@@ -278,7 +273,7 @@
             </div>
 
             <div class="detail-section">
-                <div class="detail-section-title">Analisis Porsi & Stok</div>
+                <div class="detail-section-title">Informasi Harga & Porsi</div>
                 <div class="detail-stats-grid">
                     <div class="detail-stat-box">
                         <span>Harga Satuan</span>
@@ -288,19 +283,11 @@
                         <span>Estimasi / Pcs</span>
                         <strong id="detail-per-pcs">-</strong>
                     </div>
-                    <div class="detail-stat-box">
-                        <span>Stok Tersedia</span>
-                        <strong id="detail-stock-text">0</strong>
-                    </div>
-                    <div class="detail-stat-box">
-                        <span>Total Nilai Stok</span>
-                        <strong id="detail-stock-value">Rp 0</strong>
-                    </div>
                 </div>
             </div>
 
             <div class="detail-section">
-                <div class="detail-section-title">Karakteristik & Penyajian</div>
+                <div class="detail-section-title">Karakteristik Produk</div>
                 <div class="detail-list-card">
                     <div class="detail-list-row">
                         <span>Metode Olahan</span>
@@ -309,10 +296,6 @@
                     <div class="detail-list-row">
                         <span>Profil Rasa</span>
                         <strong id="detail-flavor">-</strong>
-                    </div>
-                    <div class="detail-list-row">
-                        <span>Saran Penyajian</span>
-                        <strong id="detail-serving">-</strong>
                     </div>
                 </div>
             </div>
@@ -420,6 +403,10 @@
     box-shadow: 0 8px 20px rgba(100,50,20,.09);
 }
 
+.product-card.is-out-of-stock .product-image {
+    opacity: .75;
+}
+
 .product-image {
     height: 135px;
     background: #fff0e2;
@@ -461,12 +448,6 @@
     font-size: 14px;
 }
 
-.product-info small {
-    display: block;
-    color: #8c9a79;
-    margin-top: 5px;
-}
-
 .add-product {
     width: 100%;
     padding: 9px;
@@ -486,7 +467,9 @@
 }
 
 .add-product:disabled {
-    opacity: .5;
+    background: #f3ece6;
+    color: #9e8a7a;
+    opacity: .9;
     cursor: not-allowed;
 }
 
@@ -813,7 +796,9 @@
 }
 
 .primary-modal-btn:disabled {
-    opacity: .45;
+    background: #e6ddd6;
+    color: #968375;
+    opacity: .85;
     cursor: not-allowed;
 }
 
@@ -859,6 +844,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const detailModal = document.getElementById('product-detail-modal');
     const detailMedia = document.getElementById('detail-modal-media');
     const detailAddButton = document.getElementById('detail-add-to-cart');
+
+    function setAddButtonLabel(buttonEl, isOutOfStock) {
+        if (isOutOfStock) {
+            buttonEl.textContent = 'Stok Habis';
+        } else {
+            buttonEl.innerHTML = '<i class="bi bi-plus-lg"></i> Tambahkan';
+        }
+    }
 
     function renderCart() {
 
@@ -932,6 +925,11 @@ document.addEventListener('DOMContentLoaded', function () {
         const id = String(payload.id);
         const stock = Number(payload.stock);
 
+        if (stock <= 0) {
+            alert('Stok habis.');
+            return false;
+        }
+
         if (!cart[id]) {
             cart[id] = {
                 id: id,
@@ -971,7 +969,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const pcsNum = Number(dataset.pcs || 0);
         const perPcsNum = Number(dataset.perPcs || 0);
         const stockNum = Number(dataset.stock || 0);
-        const stockValueNum = Number(dataset.stockValue || 0);
+        const isOutOfStock = stockNum <= 0;
 
         document.getElementById('detail-modal-title').textContent = dataset.product || 'Detail Produk';
         document.getElementById('detail-subtitle').textContent =
@@ -980,13 +978,9 @@ document.addEventListener('DOMContentLoaded', function () {
         document.getElementById('detail-price-text').textContent = rupiah(dataset.price || 0);
         document.getElementById('detail-per-pcs').textContent =
             perPcsNum > 0 ? `~${rupiah(perPcsNum)}` : 'Per porsi';
-        document.getElementById('detail-stock-text').textContent =
-            stockNum > 0 ? `${stockNum} pcs/porsi` : 'Habis (0)';
-        document.getElementById('detail-stock-value').textContent = rupiah(stockValueNum);
 
         document.getElementById('detail-cooking').textContent = dataset.cooking || '-';
         document.getElementById('detail-flavor').textContent = dataset.flavor || '-';
-        document.getElementById('detail-serving').textContent = dataset.serving || '-';
 
         const descWrap = document.getElementById('detail-db-desc-wrap');
         const descText = document.getElementById('detail-db-desc');
@@ -1003,7 +997,9 @@ document.addEventListener('DOMContentLoaded', function () {
             detailMedia.innerHTML = `<span>🥟</span>`;
         }
 
-        detailAddButton.disabled = stockNum < 1;
+        detailAddButton.disabled = isOutOfStock;
+        setAddButtonLabel(detailAddButton, isOutOfStock);
+
         detailModal.classList.add('is-open');
         detailModal.setAttribute('aria-hidden', 'false');
     }
@@ -1015,7 +1011,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     document.querySelectorAll('.add-product').forEach(button => {
+        const isOutOfStock = Number(button.dataset.stock || 0) <= 0;
+        button.disabled = isOutOfStock;
+        setAddButtonLabel(button, isOutOfStock);
+
         button.addEventListener('click', function () {
+            if (Number(this.dataset.stock || 0) <= 0) return;
             openDetailAndAddModal(this);
         });
     });

@@ -40,14 +40,15 @@ class KasirController extends Controller
 
     public function transaksiBaru()
     {
+        // Ambil semua produk & ukuran (termasuk yang stoknya 0 / status habis)
+        // agar tetap tampil di kasir dengan tombol "Stok Habis"
         $products = Product::with([
             'category',
             'variant',
             'sizes' => function ($query) {
-                $query->where('is_active', true);
+                $query->orderBy('piece_count')->orderBy('id');
             }
         ])
-        ->where('status', 'tersedia')
         ->orderBy('name')
         ->get();
 
