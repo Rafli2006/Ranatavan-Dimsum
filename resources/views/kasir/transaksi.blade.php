@@ -26,10 +26,17 @@
 
                 <div class="panel-heading">
                     <h5>🥟 Pilih Produk</h5>
-                    <span>{{ $products->count() }} Produk</span>
+                    <span id="visible-product-count">0 Produk</span>
                 </div>
 
-                <div class="row g-3">
+                <div class="filter-bar" role="group" aria-label="Filter jenis olahan">
+                    <button type="button" class="filter-btn is-active" data-filter="semua">Semua</button>
+                    <button type="button" class="filter-btn" data-filter="bakar">Bakar</button>
+                    <button type="button" class="filter-btn" data-filter="goreng">Goreng</button>
+                    <button type="button" class="filter-btn" data-filter="kukus">Kukus</button>
+                </div>
+
+                <div class="row g-3" id="product-list-grid">
 
                     @php
                         $folderPublik = public_path('images/products');
@@ -118,26 +125,17 @@
                                 $hargaSatuan = (float) ($size->price ?? 0);
                                 $stokAngka = (int) ($size->stock ?? 0);
                                 $stokHabis = $stokAngka <= 0;
-                                $estimasiPerPcs = $pcsAngka > 0 ? (int) round($hargaSatuan / $pcsAngka) : null;
 
                                 if (str_contains($gabungan, 'bakar')) {
-                                    $metodeMasak = 'Dipanggang / Dibakar';
+                                    $kategoriOlahan = 'bakar';
                                 } elseif (str_contains($gabungan, 'goreng')) {
-                                    $metodeMasak = 'Digoreng Crispy';
+                                    $kategoriOlahan = 'goreng';
                                 } else {
-                                    $metodeMasak = 'Dikukus Lembut';
+                                    $kategoriOlahan = 'kukus';
                                 }
-
-                                if (str_contains($gabungan, 'mentai')) {
-                                    $profilRasa = 'Gurih creamy saus mentai dengan sentuhan savory & sedikit pedas.';
-                                } else {
-                                    $profilRasa = 'Original gurih seimbang khas dimsum yang cocok dipadukan dengan saus.';
-                                }
-
-                                $deskripsiDb = trim((string) ($product->description ?? $product->deskripsi ?? ''));
                             @endphp
 
-                            <div class="col-md-6 col-xl-4">
+                            <div class="col-md-6 col-xl-4 product-item-col" data-category="{{ $kategoriOlahan }}">
 
                                 <div class="product-card {{ $stokHabis ? 'is-out-of-stock' : '' }}">
 
@@ -160,6 +158,10 @@
                                             @endif
                                         </div>
 
+                                        <div class="stock-info {{ $stokHabis ? 'is-empty' : '' }}">
+                                            Stok: {{ $stokAngka }}
+                                        </div>
+
                                         <strong>
                                             Rp {{ number_format($hargaSatuan, 0, ',', '.') }}
                                         </strong>
@@ -169,17 +171,9 @@
                                             class="add-product"
                                             data-id="{{ $size->id }}"
                                             data-product="{{ $product->name }}"
-                                            data-category="{{ $product->category->name ?? 'Dimsum' }}"
-                                            data-variant="{{ $product->variant->name ?? '-' }}"
                                             data-size="{{ $size->name }}"
-                                            data-pcs="{{ $pcsAngka > 0 ? $pcsAngka : 0 }}"
                                             data-price="{{ $hargaSatuan }}"
-                                            data-per-pcs="{{ $estimasiPerPcs ?? 0 }}"
                                             data-stock="{{ $stokAngka }}"
-                                            data-cooking="{{ $metodeMasak }}"
-                                            data-flavor="{{ $profilRasa }}"
-                                            data-image="{{ $urlGambarTampil ?? '' }}"
-                                            data-description="{{ $deskripsiDb }}"
                                             {{ $stokHabis ? 'disabled' : '' }}
                                         >
                                             @if($stokHabis)
@@ -203,6 +197,12 @@
                             </div>
                         </div>
                     @endforelse
+
+                    <div class="col-12" id="filter-empty-state" style="display: none;">
+                        <div class="empty-product">
+                            Tidak ada produk pada kategori ini.
+                        </div>
+                    </div>
 
                 </div>
             </div>
@@ -251,74 +251,6 @@
 
     </div>
 
-</div>
-
-{{-- MODAL DETAIL SAAT MENCET TAMBAHKAN --}}
-<div id="product-detail-modal" class="product-modal-backdrop" aria-hidden="true">
-    <div class="product-modal-card" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title">
-        <div class="product-modal-header">
-            <div>
-                <span class="header-label">DETAIL PRODUK</span>
-                <h5 id="detail-modal-title">Nama Produk</h5>
-                <div id="detail-subtitle" class="detail-subtitle">-</div>
-            </div>
-            <button type="button" id="close-detail-modal" class="close-modal-btn" aria-label="Tutup">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
-
-        <div class="product-modal-body">
-            <div id="detail-modal-media" class="detail-modal-media">
-                <span>🥟</span>
-            </div>
-
-            <div class="detail-section">
-                <div class="detail-section-title">Informasi Harga & Porsi</div>
-                <div class="detail-stats-grid">
-                    <div class="detail-stat-box">
-                        <span>Harga Satuan</span>
-                        <strong id="detail-price-text">Rp 0</strong>
-                    </div>
-                    <div class="detail-stat-box">
-                        <span>Estimasi / Pcs</span>
-                        <strong id="detail-per-pcs">-</strong>
-                    </div>
-                </div>
-            </div>
-
-            <div class="detail-section">
-                <div class="detail-section-title">Karakteristik Produk</div>
-                <div class="detail-list-card">
-                    <div class="detail-list-row">
-                        <span>Metode Olahan</span>
-                        <strong id="detail-cooking">-</strong>
-                    </div>
-                    <div class="detail-list-row">
-                        <span>Profil Rasa</span>
-                        <strong id="detail-flavor">-</strong>
-                    </div>
-                </div>
-            </div>
-
-            <div id="detail-db-desc-wrap" class="detail-section" style="display:none;">
-                <div class="detail-section-title">Catatan Produk</div>
-                <div class="detail-note-box">
-                    <p id="detail-db-desc">-</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="product-modal-footer">
-            <button type="button" id="back-to-products-btn" class="secondary-modal-btn">
-                <i class="bi bi-arrow-left"></i>
-                Kembali ke Pilihan Produk
-            </button>
-            <button type="button" id="detail-add-to-cart" class="primary-modal-btn">
-                <i class="bi bi-plus-lg"></i>
-                Tambahkan
-            </button>
-        </div>
-    </div>
 </div>
 
 <style>
@@ -375,7 +307,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
+    margin-bottom: 14px;
 }
 
 .panel-heading h5 {
@@ -388,6 +320,36 @@
     font-size: 11px;
     color: #e97927;
     font-weight: 700;
+}
+
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.filter-btn {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #ecd9c8;
+    background: #fff8f2;
+    color: #75452b;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: .15s;
+}
+
+.filter-btn:hover {
+    background: #fff0e3;
+    border-color: #e59a66;
+}
+
+.filter-btn.is-active {
+    background: #ed792a;
+    border-color: #ed792a;
+    color: #ffffff;
 }
 
 .product-card {
@@ -439,7 +401,18 @@
 .size-info {
     font-size: 10px;
     color: #9b6b47;
+    margin-bottom: 4px;
+}
+
+.stock-info {
+    font-size: 11px;
+    font-weight: 700;
+    color: #6b4c35;
     margin-bottom: 6px;
+}
+
+.stock-info.is-empty {
+    color: #c24936;
 }
 
 .product-info strong {
@@ -588,220 +561,6 @@
     margin-top: 9px;
 }
 
-/* Modal Detail Produk */
-.product-modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(45, 25, 10, 0.5);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 1050;
-}
-
-.product-modal-backdrop.is-open {
-    display: flex;
-}
-
-.product-modal-card {
-    width: 100%;
-    max-width: 540px;
-    max-height: 90vh;
-    overflow-y: auto;
-    background: #ffffff;
-    border: 1px solid #f1e5da;
-    border-radius: 18px;
-    box-shadow: 0 18px 40px rgba(60, 30, 10, 0.22);
-    color: #573923;
-}
-
-.product-modal-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding: 18px 20px;
-    border-bottom: 1px solid #f3e8de;
-}
-
-.product-modal-header h5 {
-    margin: 4px 0 3px;
-    font-size: 17px;
-    font-weight: 800;
-}
-
-.detail-subtitle {
-    font-size: 11px;
-    color: #9b6b47;
-    font-weight: 600;
-}
-
-.close-modal-btn {
-    width: 34px;
-    height: 34px;
-    border: 1px solid #f0dfd0;
-    border-radius: 9px;
-    background: #fff8f2;
-    color: #75452b;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-}
-
-.product-modal-body {
-    padding: 18px 20px;
-}
-
-.detail-modal-media {
-    min-height: 220px;
-    padding: 14px;
-    border-radius: 13px;
-    background: #fff0e2;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    margin-bottom: 16px;
-}
-
-.detail-modal-media img {
-    max-width: 100% !important;
-    max-height: 235px !important;
-    width: auto !important;
-    height: auto !important;
-    object-fit: contain !important;
-    display: block;
-    mix-blend-mode: multiply;
-}
-
-.detail-modal-media span {
-    font-size: 56px;
-}
-
-.detail-section {
-    margin-bottom: 14px;
-}
-
-.detail-section:last-child {
-    margin-bottom: 0;
-}
-
-.detail-section-title {
-    font-size: 11px;
-    font-weight: 800;
-    color: #e97927;
-    text-transform: uppercase;
-    letter-spacing: .6px;
-    margin-bottom: 8px;
-}
-
-.detail-stats-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-}
-
-.detail-stat-box {
-    background: #fffaf5;
-    border: 1px solid #f3e7dc;
-    border-radius: 10px;
-    padding: 10px 12px;
-}
-
-.detail-stat-box span {
-    display: block;
-    font-size: 10px;
-    color: #9f8b7b;
-    margin-bottom: 3px;
-}
-
-.detail-stat-box strong {
-    font-size: 13px;
-    font-weight: 800;
-    color: #573923;
-}
-
-.detail-list-card {
-    background: #fffaf5;
-    border: 1px solid #f3e7dc;
-    border-radius: 11px;
-    padding: 4px 12px;
-}
-
-.detail-list-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 9px 0;
-    border-bottom: 1px dashed #eddcc9;
-    font-size: 12px;
-}
-
-.detail-list-row:last-child {
-    border-bottom: none;
-}
-
-.detail-list-row span {
-    color: #968171;
-    flex-shrink: 0;
-}
-
-.detail-list-row strong {
-    text-align: right;
-    color: #573923;
-    font-weight: 700;
-}
-
-.detail-note-box {
-    background: #fff7ef;
-    border: 1px solid #f0dfd0;
-    border-radius: 10px;
-    padding: 10px 12px;
-}
-
-.detail-note-box p {
-    margin: 0;
-    font-size: 12px;
-    line-height: 1.5;
-}
-
-.product-modal-footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    padding: 14px 20px 18px;
-    border-top: 1px solid #f3e8de;
-}
-
-.secondary-modal-btn,
-.primary-modal-btn {
-    padding: 10px 15px;
-    border-radius: 9px;
-    font-size: 12px;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.secondary-modal-btn {
-    background: #fff5ec;
-    border: 1px solid #edd9c8;
-    color: #75452b;
-}
-
-.primary-modal-btn {
-    background: #ed792a;
-    border: none;
-    color: #ffffff;
-}
-
-.primary-modal-btn:disabled {
-    background: #e6ddd6;
-    color: #968375;
-    opacity: .85;
-    cursor: not-allowed;
-}
-
 @media(max-width: 768px) {
     .transaction-page {
         padding: 15px;
@@ -815,19 +574,6 @@
     .cart-panel {
         position: static;
     }
-
-    .detail-stats-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .detail-list-row {
-        flex-direction: column;
-        gap: 3px;
-    }
-
-    .detail-list-row strong {
-        text-align: left;
-    }
 }
 </style>
 
@@ -835,21 +581,46 @@
 document.addEventListener('DOMContentLoaded', function () {
 
     const cart = {};
-    let selectedProductItem = null;
+    let activeFilter = 'semua';
 
     const rupiah = number =>
         'Rp ' + Number(number).toLocaleString('id-ID');
 
     const cartItems = document.getElementById('cart-items');
-    const detailModal = document.getElementById('product-detail-modal');
-    const detailMedia = document.getElementById('detail-modal-media');
-    const detailAddButton = document.getElementById('detail-add-to-cart');
+    const productCols = Array.from(document.querySelectorAll('.product-item-col'));
+    const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+    const filterEmptyState = document.getElementById('filter-empty-state');
+    const visibleProductCount = document.getElementById('visible-product-count');
 
     function setAddButtonLabel(buttonEl, isOutOfStock) {
         if (isOutOfStock) {
             buttonEl.textContent = 'Stok Habis';
         } else {
             buttonEl.innerHTML = '<i class="bi bi-plus-lg"></i> Tambahkan';
+        }
+    }
+
+    function applyCategoryFilter(category) {
+        activeFilter = category;
+
+        filterButtons.forEach(btn => {
+            btn.classList.toggle('is-active', btn.dataset.filter === category);
+        });
+
+        let shownCount = 0;
+
+        productCols.forEach(col => {
+            const match = category === 'semua' || col.dataset.category === category;
+            col.style.display = match ? '' : 'none';
+            if (match) shownCount++;
+        });
+
+        if (visibleProductCount) {
+            visibleProductCount.textContent = shownCount + ' Produk';
+        }
+
+        if (filterEmptyState && productCols.length > 0) {
+            filterEmptyState.style.display = shownCount === 0 ? '' : 'none';
         }
     }
 
@@ -951,64 +722,11 @@ document.addEventListener('DOMContentLoaded', function () {
         return true;
     }
 
-    function openDetailAndAddModal(buttonEl) {
-        const dataset = buttonEl.dataset;
-        const cardImg = buttonEl.closest('.product-card')?.querySelector('.product-image img');
-        const resolvedImageUrl = (cardImg && cardImg.getAttribute('src'))
-            ? cardImg.getAttribute('src')
-            : (dataset.image || '');
-
-        selectedProductItem = {
-            id: dataset.id,
-            product: dataset.product,
-            size: dataset.size,
-            price: Number(dataset.price),
-            stock: Number(dataset.stock)
-        };
-
-        const pcsNum = Number(dataset.pcs || 0);
-        const perPcsNum = Number(dataset.perPcs || 0);
-        const stockNum = Number(dataset.stock || 0);
-        const isOutOfStock = stockNum <= 0;
-
-        document.getElementById('detail-modal-title').textContent = dataset.product || 'Detail Produk';
-        document.getElementById('detail-subtitle').textContent =
-            `${dataset.category || 'Dimsum'} · Varian ${dataset.variant || '-'} · ${dataset.size || '-'}${pcsNum > 0 ? ' (' + pcsNum + ' pcs)' : ''}`;
-
-        document.getElementById('detail-price-text').textContent = rupiah(dataset.price || 0);
-        document.getElementById('detail-per-pcs').textContent =
-            perPcsNum > 0 ? `~${rupiah(perPcsNum)}` : 'Per porsi';
-
-        document.getElementById('detail-cooking').textContent = dataset.cooking || '-';
-        document.getElementById('detail-flavor').textContent = dataset.flavor || '-';
-
-        const descWrap = document.getElementById('detail-db-desc-wrap');
-        const descText = document.getElementById('detail-db-desc');
-        if (dataset.description && dataset.description.trim() !== '') {
-            descText.textContent = dataset.description.trim();
-            descWrap.style.display = 'block';
-        } else {
-            descWrap.style.display = 'none';
-        }
-
-        if (resolvedImageUrl) {
-            detailMedia.innerHTML = `<img src="${escapeHtml(resolvedImageUrl)}" alt="${escapeHtml(dataset.product || '')}">`;
-        } else {
-            detailMedia.innerHTML = `<span>🥟</span>`;
-        }
-
-        detailAddButton.disabled = isOutOfStock;
-        setAddButtonLabel(detailAddButton, isOutOfStock);
-
-        detailModal.classList.add('is-open');
-        detailModal.setAttribute('aria-hidden', 'false');
-    }
-
-    function backToProductList() {
-        detailModal.classList.remove('is-open');
-        detailModal.setAttribute('aria-hidden', 'true');
-        selectedProductItem = null;
-    }
+    filterButtons.forEach(btn => {
+        btn.addEventListener('click', function () {
+            applyCategoryFilter(this.dataset.filter || 'semua');
+        });
+    });
 
     document.querySelectorAll('.add-product').forEach(button => {
         const isOutOfStock = Number(button.dataset.stock || 0) <= 0;
@@ -1017,31 +735,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
         button.addEventListener('click', function () {
             if (Number(this.dataset.stock || 0) <= 0) return;
-            openDetailAndAddModal(this);
+
+            addToCart({
+                id: this.dataset.id,
+                product: this.dataset.product,
+                size: this.dataset.size,
+                price: this.dataset.price,
+                stock: this.dataset.stock
+            });
         });
-    });
-
-    detailAddButton.addEventListener('click', function () {
-        if (!selectedProductItem) return;
-        const added = addToCart(selectedProductItem);
-        if (added) {
-            backToProductList();
-        }
-    });
-
-    document.getElementById('back-to-products-btn').addEventListener('click', backToProductList);
-    document.getElementById('close-detail-modal').addEventListener('click', backToProductList);
-
-    detailModal.addEventListener('click', function (event) {
-        if (event.target === detailModal) {
-            backToProductList();
-        }
-    });
-
-    document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && detailModal.classList.contains('is-open')) {
-            backToProductList();
-        }
     });
 
     cartItems.addEventListener('click', function (event) {
@@ -1085,6 +787,8 @@ document.addEventListener('DOMContentLoaded', function () {
     document.getElementById('checkout-button').addEventListener('click', function () {
         alert('Keranjang sudah siap. Tahap berikutnya kita hubungkan ke proses pembayaran.');
     });
+
+    applyCategoryFilter(activeFilter);
 
 });
 </script>
