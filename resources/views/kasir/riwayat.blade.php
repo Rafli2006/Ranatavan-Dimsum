@@ -4,6 +4,17 @@
 
 @section('content')
 
+@php
+    $rawMetode = request('metode', $metodeAktif ?? 'semua');
+    if (is_array($rawMetode)) {
+        $rawMetode = end($rawMetode) ?: 'semua';
+    }
+    $metodeDipilih = strtolower(trim((string) $rawMetode));
+    if (!in_array($metodeDipilih, ['semua', 'cash', 'qris'], true)) {
+        $metodeDipilih = 'semua';
+    }
+@endphp
+
 <div class="admin-dashboard cashier-dashboard cashier-history-page">
 
     {{-- SIDEBAR --}}
@@ -187,6 +198,25 @@
             <div class="history-panel-card">
 
                 <form method="GET" action="{{ route('kasir.riwayat') }}" class="history-filter-form">
+                    <div class="history-method-group" role="group" aria-label="Filter metode pembayaran">
+                        <a href="{{ route('kasir.riwayat', array_filter(['cari' => request('cari'), 'tanggal' => request('tanggal')])) }}"
+                           class="history-method-btn {{ $metodeDipilih === 'semua' ? 'active' : '' }}">
+                            Semua
+                        </a>
+                        <a href="{{ route('kasir.riwayat', array_filter(['metode' => 'cash', 'cari' => request('cari'), 'tanggal' => request('tanggal')])) }}"
+                           class="history-method-btn {{ $metodeDipilih === 'cash' ? 'active' : '' }}">
+                            Cash
+                        </a>
+                        <a href="{{ route('kasir.riwayat', array_filter(['metode' => 'qris', 'cari' => request('cari'), 'tanggal' => request('tanggal')])) }}"
+                           class="history-method-btn {{ $metodeDipilih === 'qris' ? 'active' : '' }}">
+                            QRIS
+                        </a>
+                    </div>
+
+                    @if($metodeDipilih !== 'semua')
+                        <input type="hidden" name="metode" value="{{ $metodeDipilih }}">
+                    @endif
+
                     <input type="text"
                            name="cari"
                            value="{{ request('cari') }}"
@@ -203,7 +233,7 @@
                         <span>Filter</span>
                     </button>
 
-                    @if(request()->filled('cari') || request()->filled('tanggal'))
+                    @if(request()->filled('cari') || request()->filled('tanggal') || $metodeDipilih !== 'semua')
                         <a href="{{ route('kasir.riwayat') }}" class="history-btn-reset">
                             Reset
                         </a>
@@ -218,6 +248,7 @@
                                     <th>No</th>
                                     <th>ID / Kode</th>
                                     <th>Tanggal &amp; Waktu</th>
+                                    <th>Metode</th>
                                     <th>Total Bayar</th>
                                     <th>Dibayar</th>
                                     <th>Kembalian</th>
@@ -227,14 +258,21 @@
                                 @foreach($riwayat as $index => $item)
                                     @php
                                         $kode = $item->kode_transaksi ?? $item->order_code ?? ('#' . $item->id);
+                                        $metodeRaw = strtolower((string) ($item->metode_pembayaran ?? $item->payment_method ?? $item->metode ?? 'cash'));
+                                        $isQris = $metodeRaw === 'qris';
                                         $total = $item->total_harga ?? $item->total ?? 0;
-                                        $bayar = $item->uang_bayar ?? $item->paid_amount ?? $item->bayar ?? 0;
+                                        $bayar = $item->uang_bayar ?? $item->uang_diterima ?? $item->paid_amount ?? $item->bayar ?? ($isQris ? $total : 0);
                                         $kembali = $item->kembalian ?? $item->change_amount ?? max(0, $bayar - $total);
                                     @endphp
                                     <tr>
                                         <td>{{ $index + 1 }}</td>
                                         <td><strong>{{ $kode }}</strong></td>
                                         <td>{{ $item->created_at ? $item->created_at->format('d/m/Y H:i') : '-' }}</td>
+                                        <td>
+                                            <span class="history-method-badge {{ $isQris ? 'is-qris' : 'is-cash' }}">
+                                                {{ $isQris ? 'QRIS' : 'Cash' }}
+                                            </span>
+                                        </td>
                                         <td><strong class="history-amount">Rp {{ number_format($total, 0, ',', '.') }}</strong></td>
                                         <td>Rp {{ number_format($bayar, 0, ',', '.') }}</td>
                                         <td>Rp {{ number_format($kembali, 0, ',', '.') }}</td>
@@ -727,8 +765,44 @@
 .cashier-history-page .history-filter-form {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     margin-bottom: 22px;
+}
+
+.cashier-history-page .history-method-group {
+    display: inline-flex;
+    background: #fff5ed;
+    border: 1px solid #ffd9bc;
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.cashier-history-page .history-method-btn {
+    border: none;
+    background: transparent;
+    color: var(--brown);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 14px;
+    border-radius: 8px;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.cashier-history-page .history-method-btn:hover {
+    background: #ffe8d6;
+    color: var(--orange-dark);
+}
+
+.cashier-history-page .history-method-btn.active {
+    background: linear-gradient(120deg, #f58b3e, #e96620);
+    color: #fff;
+    box-shadow: 0 3px 8px rgba(232, 95, 24, .18);
 }
 
 .cashier-history-page .history-input {
@@ -811,6 +885,24 @@
     padding: 13px 14px;
     border-bottom: 1px solid #f4ebe4;
     vertical-align: middle;
+}
+
+.cashier-history-page .history-method-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.cashier-history-page .history-method-badge.is-cash {
+    background: #eaf7ef;
+    color: #1c7c43;
+}
+
+.cashier-history-page .history-method-badge.is-qris {
+    background: #fff0e3;
+    color: var(--orange-dark);
 }
 
 .cashier-history-page .history-amount {

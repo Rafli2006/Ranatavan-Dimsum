@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -93,9 +92,11 @@ Route::middleware(['auth', 'role:kasir'])
         Route::get('/dashboard', [KasirController::class, 'dashboard'])
             ->name('dashboard');
 
-        // Transaksi Baru
+        // Transaksi Baru & Simpan Transaksi
         Route::get('/transaksi', [KasirController::class, 'transaksiBaru'])
             ->name('transaksi');
+        Route::post('/transaksi', [TransaksiController::class, 'store'])
+            ->name('transaksi.store');
 
         // Riwayat Penjualan
         Route::get('/riwayat', [TransaksiController::class, 'index'])
