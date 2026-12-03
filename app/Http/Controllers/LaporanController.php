@@ -23,6 +23,19 @@ class LaporanController extends Controller
             });
     }
 
+    // Menghitung pendapatan berdasarkan metode pembayaran
+    private function totalMetodePembayaran($query, $metode)
+    {
+        return (clone $query)
+            ->whereHas('payment', function ($payment) use ($metode) {
+                $payment->whereRaw(
+                    'LOWER(TRIM(payment_method)) = ?',
+                    [$metode]
+                );
+            })
+            ->sum('total_price');
+    }
+
     public function index(Request $request)
     {
         $request->validate([
@@ -40,6 +53,11 @@ class LaporanController extends Controller
 
         // Jumlah transaksi berhasil
         $jumlahTransaksi = (clone $query)->count();
+
+        // Pendapatan berdasarkan metode pembayaran
+        $totalCash = $this->totalMetodePembayaran($query, 'cash');
+
+        $totalTransfer = $this->totalMetodePembayaran($query, 'transfer');
 
         // Riwayat transaksi
         $orders = (clone $query)
@@ -91,7 +109,9 @@ class LaporanController extends Controller
             'produkTerlaris',
             'orders',
             'tanggalMulai',
-            'tanggalAkhir'
+            'tanggalAkhir',
+            'totalCash',
+            'totalTransfer'
         ));
     }
 
@@ -123,7 +143,9 @@ class LaporanController extends Controller
         $tanggalMulai = $request->tanggal_mulai;
         $tanggalAkhir = $request->tanggal_akhir;
 
-        $orders = $this->queryLaporan($tanggalMulai, $tanggalAkhir)
+        $query = $this->queryLaporan($tanggalMulai, $tanggalAkhir);
+
+        $orders = (clone $query)
             ->with(['user', 'payment', 'orderDetails.product'])
             ->latest('order_date')
             ->get();
@@ -131,12 +153,17 @@ class LaporanController extends Controller
         $totalPendapatan = $orders->sum('total_price');
         $jumlahTransaksi = $orders->count();
 
+        $totalCash = $this->totalMetodePembayaran($query, 'cash');
+        $totalTransfer = $this->totalMetodePembayaran($query, 'transfer');
+
         $pdf = Pdf::loadView('admin.laporan.pdf', compact(
             'orders',
             'totalPendapatan',
             'jumlahTransaksi',
             'tanggalMulai',
-            'tanggalAkhir'
+            'tanggalAkhir',
+            'totalCash',
+            'totalTransfer'
         ));
 
         return $pdf->setPaper('a4', 'landscape')

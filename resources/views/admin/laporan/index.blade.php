@@ -92,7 +92,7 @@
 
     .report-summary {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(3, 1fr);
         gap: 17px;
         margin-bottom: 25px;
     }
@@ -471,6 +471,45 @@
             @endif
         </div>
 
+        {{-- PENDAPATAN CASH --}}
+        <div class="report-card">
+            <div class="report-card-top">
+                <div class="report-card-icon icon-green">
+                    <i class="bi bi-cash-stack"></i>
+                </div>
+            </div>
+
+            <div class="report-card-label">Pendapatan Cash</div>
+
+            <div class="report-card-value">
+                Rp {{ number_format($totalCash, 0, ',', '.') }}
+            </div>
+
+            <small style="color:#927d70;">
+                Total pembayaran tunai berhasil
+            </small>
+        </div>
+
+        {{-- PENDAPATAN TRANSFER --}}
+        <div class="report-card">
+            <div class="report-card-top">
+                <div class="report-card-icon icon-blue">
+                    <i class="bi bi-bank"></i>
+                </div>
+            </div>
+
+            <div class="report-card-label">Pendapatan Transfer</div>
+
+            <div class="report-card-value">
+                Rp {{ number_format($totalTransfer, 0, ',', '.') }}
+            </div>
+
+            <small style="color:#927d70;">
+                Total pembayaran transfer berhasil
+            </small>
+        </div>
+
+
     </div>
 
     {{-- FILTER TANGGAL --}}
@@ -592,57 +631,101 @@
                     </tr>
                 </thead>
 
+                
                 <tbody>
-                    @forelse($orders as $index => $order)
-                        <tr>
-                            <td>{{ $orders->firstItem() + $index }}</td>
+                    @php
+                        $transaksiCash = $orders->getCollection()->filter(function ($order) {
+                            return strtolower(trim($order->payment->payment_method ?? '')) === 'cash';
+                        });
 
+                        $transaksiTransfer = $orders->getCollection()->filter(function ($order) {
+                            return strtolower(trim($order->payment->payment_method ?? '')) === 'transfer';
+                        });
+                    @endphp
+
+                    {{-- BAGIAN PEMBAYARAN CASH --}}
+                    <tr>
+                        <td colspan="8"
+                            style="background:#e8f7ed; color:#269653; font-weight:700;">
+                            <i class="bi bi-cash-stack"></i>
+                            PEMBAYARAN TUNAI (CASH)
+                        </td>
+                    </tr>
+
+                    @forelse($transaksiCash as $index => $order)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
                             <td class="invoice-code">
                                 {{ $order->invoice_number ?? 'INV-' . $order->id }}
                             </td>
-
                             <td>
                                 {{ $order->order_date
                                     ? \Carbon\Carbon::parse($order->order_date)->format('d/m/Y H:i')
                                     : '-' }}
                             </td>
-
                             <td>{{ $order->user->name ?? '-' }}</td>
-
-                            <td>
-                                {{ $order->payment->payment_method ?? '-' }}
-                            </td>
-
+                            <td>Cash</td>
                             <td class="fw-bold">
                                 Rp {{ number_format($order->total_price, 0, ',', '.') }}
                             </td>
-
-                            <td>
-                                <span class="payment-badge">
-                                    <i class="bi bi-check-circle-fill"></i>
-                                    Berhasil
-                                </span>
-                            </td>
-
+                            <td><span class="payment-badge">Berhasil</span></td>
                             <td>
                                 <a href="{{ route('admin.laporan.detail', $order->id) }}"
-                                   class="btn-detail">
+                                class="btn-detail">
                                     <i class="bi bi-eye"></i> Detail
                                 </a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="report-empty">
-                                <i class="bi bi-receipt"></i>
-                                <strong>Belum ada transaksi penjualan</strong>
-                                <div class="mt-1">
-                                    Data transaksi akan muncul setelah pembayaran berhasil.
-                                </div>
+                            <td colspan="8" class="text-center text-muted py-3">
+                                Belum ada transaksi pembayaran tunai.
+                            </td>
+                        </tr>
+                    @endforelse
+
+                    {{-- BAGIAN PEMBAYARAN TRANSFER --}}
+                    <tr>
+                        <td colspan="8"
+                            style="background:#eaf2ff; color:#4779c9; font-weight:700;">
+                            <i class="bi bi-bank"></i>
+                            PEMBAYARAN TRANSFER
+                        </td>
+                    </tr>
+
+                    @forelse($transaksiTransfer as $index => $order)
+                        <tr>
+                            <td>{{ $index + 1 }}</td>
+                            <td class="invoice-code">
+                                {{ $order->invoice_number ?? 'INV-' . $order->id }}
+                            </td>
+                            <td>
+                                {{ $order->order_date
+                                    ? \Carbon\Carbon::parse($order->order_date)->format('d/m/Y H:i')
+                                    : '-' }}
+                            </td>
+                            <td>{{ $order->user->name ?? '-' }}</td>
+                            <td>Transfer</td>
+                            <td class="fw-bold">
+                                Rp {{ number_format($order->total_price, 0, ',', '.') }}
+                            </td>
+                            <td><span class="payment-badge">Berhasil</span></td>
+                            <td>
+                                <a href="{{ route('admin.laporan.detail', $order->id) }}"
+                                class="btn-detail">
+                                    <i class="bi bi-eye"></i> Detail
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-3">
+                                Belum ada transaksi pembayaran transfer.
                             </td>
                         </tr>
                     @endforelse
                 </tbody>
+
             </table>
         </div>
 

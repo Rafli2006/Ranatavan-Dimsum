@@ -45,10 +45,12 @@
         .summary {
             width: 100%;
             margin-bottom: 22px;
+            border-collapse: separate;
+            border-spacing: 6px;
         }
 
         .summary td {
-            width: 50%;
+            width: 25%;
             padding: 12px;
             background: #fff3e9;
             border: 1px solid #f4d9c5;
@@ -61,7 +63,7 @@
 
         .summary-value {
             color: #d96620;
-            font-size: 16px;
+            font-size: 15px;
             font-weight: bold;
             margin-top: 5px;
         }
@@ -95,6 +97,25 @@
             background: #fffaf6;
         }
 
+        .section-cash td {
+            background: #e8f7ed;
+            color: #269653;
+            font-weight: bold;
+            padding: 10px;
+        }
+
+        .section-transfer td {
+            background: #eaf2ff;
+            color: #4779c9;
+            font-weight: bold;
+            padding: 10px;
+        }
+
+        .subtotal td {
+            background: #fff5eb;
+            font-weight: bold;
+        }
+
         .total-row td {
             background: #fff0e3;
             font-weight: bold;
@@ -102,7 +123,7 @@
 
         .empty {
             text-align: center;
-            padding: 25px !important;
+            padding: 20px !important;
             color: #927d70;
         }
 
@@ -136,6 +157,7 @@
             : 'Sekarang' }}
     </div>
 
+    {{-- RINGKASAN --}}
     <table class="summary">
         <tr>
             <td>
@@ -144,10 +166,25 @@
                     Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
                 </div>
             </td>
+
             <td>
-                <div class="summary-label">JUMLAH TRANSAKSI BERHASIL</div>
+                <div class="summary-label">TRANSAKSI BERHASIL</div>
                 <div class="summary-value">
                     {{ number_format($jumlahTransaksi, 0, ',', '.') }}
+                </div>
+            </td>
+
+            <td>
+                <div class="summary-label">PENDAPATAN CASH</div>
+                <div class="summary-value">
+                    Rp {{ number_format($totalCash, 0, ',', '.') }}
+                </div>
+            </td>
+
+            <td>
+                <div class="summary-label">PENDAPATAN TRANSFER</div>
+                <div class="summary-value">
+                    Rp {{ number_format($totalTransfer, 0, ',', '.') }}
                 </div>
             </td>
         </tr>
@@ -155,6 +192,17 @@
 
     <h3>Riwayat Transaksi Penjualan</h3>
 
+    @php
+        $transaksiCash = $orders->filter(function ($order) {
+            return strtolower(trim($order->payment->payment_method ?? '')) === 'cash';
+        });
+
+        $transaksiTransfer = $orders->filter(function ($order) {
+            return strtolower(trim($order->payment->payment_method ?? '')) === 'transfer';
+        });
+    @endphp
+
+    {{-- SATU TABEL DENGAN DUA BAGIAN --}}
     <table class="transactions">
         <thead>
             <tr>
@@ -169,7 +217,13 @@
         </thead>
 
         <tbody>
-            @forelse($orders as $index => $order)
+
+            {{-- BAGIAN CASH --}}
+            <tr class="section-cash">
+                <td colspan="7">PEMBAYARAN TUNAI (CASH)</td>
+            </tr>
+
+            @forelse($transaksiCash as $index => $order)
                 <tr>
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $order->invoice_number ?? 'INV-' . $order->id }}</td>
@@ -179,7 +233,7 @@
                             : '-' }}
                     </td>
                     <td>{{ $order->user->name ?? '-' }}</td>
-                    <td>{{ $order->payment->payment_method ?? '-' }}</td>
+                    <td>Cash</td>
                     <td>
                         Rp {{ number_format($order->total_price, 0, ',', '.') }}
                     </td>
@@ -188,21 +242,68 @@
             @empty
                 <tr>
                     <td colspan="7" class="empty">
-                        Belum ada transaksi penjualan.
+                        Belum ada transaksi pembayaran tunai.
                     </td>
                 </tr>
             @endforelse
 
-            @if($orders->count() > 0)
-                <tr class="total-row">
-                    <td colspan="5" style="text-align:right;">
-                        TOTAL PENDAPATAN
+            <tr class="subtotal">
+                <td colspan="5" style="text-align:right;">
+                    SUBTOTAL CASH
+                </td>
+                <td colspan="2">
+                    Rp {{ number_format($totalCash, 0, ',', '.') }}
+                </td>
+            </tr>
+
+            {{-- BAGIAN TRANSFER --}}
+            <tr class="section-transfer">
+                <td colspan="7">PEMBAYARAN TRANSFER</td>
+            </tr>
+
+            @forelse($transaksiTransfer as $index => $order)
+                <tr>
+                    <td>{{ $index + 1 }}</td>
+                    <td>{{ $order->invoice_number ?? 'INV-' . $order->id }}</td>
+                    <td>
+                        {{ $order->order_date
+                            ? \Carbon\Carbon::parse($order->order_date)->format('d/m/Y H:i')
+                            : '-' }}
                     </td>
-                    <td colspan="2">
-                        Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
+                    <td>{{ $order->user->name ?? '-' }}</td>
+                    <td>Transfer</td>
+                    <td>
+                        Rp {{ number_format($order->total_price, 0, ',', '.') }}
+                    </td>
+                    <td>Berhasil</td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="7" class="empty">
+                        Belum ada transaksi pembayaran transfer.
                     </td>
                 </tr>
-            @endif
+            @endforelse
+
+            <tr class="subtotal">
+                <td colspan="5" style="text-align:right;">
+                    SUBTOTAL TRANSFER
+                </td>
+                <td colspan="2">
+                    Rp {{ number_format($totalTransfer, 0, ',', '.') }}
+                </td>
+            </tr>
+
+            {{-- TOTAL KESELURUHAN --}}
+            <tr class="total-row">
+                <td colspan="5" style="text-align:right;">
+                    TOTAL PENDAPATAN KESELURUHAN
+                </td>
+                <td colspan="2">
+                    Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
+                </td>
+            </tr>
+
         </tbody>
     </table>
 
