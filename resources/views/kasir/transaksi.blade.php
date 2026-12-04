@@ -4,16 +4,6 @@
 
 @section('content')
 
-@php
-    $qrisUrl = asset('images/qris-ranatavan.jpeg');
-    foreach (['qris-ranatavan.jpeg', 'qris-ranatavan.jpg', 'qris-ranatavan.png', 'qris.jpeg', 'qris.jpg', 'qris.png'] as $kandidatQris) {
-        if (is_file(public_path('images/' . $kandidatQris))) {
-            $qrisUrl = asset('images/' . $kandidatQris);
-            break;
-        }
-    }
-@endphp
-
 <div class="transaction-page">
 
     <div class="transaction-header">
@@ -310,11 +300,18 @@
                 </div>
             </div>
 
-            {{-- PANEL QRIS --}}
+            {{-- PANEL QRIS MIDTRANS --}}
             <div id="qris-payment-panel" class="payment-detail-panel" style="display: none;">
                 <div class="qris-box">
-                    <img src="{{ $qrisUrl }}" alt="QRIS Ranatavan Group" class="qris-image">
-                    <div class="qris-caption">Scan QRIS di atas untuk membayar <strong id="qris-total-label">Rp 0</strong></div>
+                    <div class="qris-icon"><i class="bi bi-shield-check"></i></div>
+                    <strong class="qris-title">Pembayaran QRIS melalui Midtrans</strong>
+                    <p class="qris-caption">
+                        Setelah menekan tombol di bawah, halaman pembayaran aman Midtrans akan terbuka.
+                        Pilih QRIS lalu pindai kode QR menggunakan aplikasi pembayaran Anda.
+                    </p>
+                    <div class="qris-total">
+                        Total pembayaran: <strong id="qris-total-label">Rp 0</strong>
+                    </div>
                 </div>
             </div>
         </div>
@@ -835,20 +832,44 @@
     text-align: center;
 }
 
-.qris-image {
-    max-width: 240px;
-    width: 100%;
-    height: auto;
-    border-radius: 10px;
-    border: 1px solid #ecd9c8;
-    background: #ffffff;
-    display: block;
+.qris-icon {
+    width: 58px;
+    height: 58px;
     margin: 0 auto 10px;
+    border-radius: 18px;
+    display: grid;
+    place-items: center;
+    background: #fff0e3;
+    color: #e97927;
+    font-size: 28px;
+}
+
+.qris-title {
+    display: block;
+    color: #573923;
+    font-size: 13px;
+    margin-bottom: 7px;
 }
 
 .qris-caption {
+    max-width: 340px;
+    margin: 0 auto;
+    font-size: 11px;
+    line-height: 1.6;
+    color: #8b7564;
+}
+
+.qris-total {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #e6d2c0;
     font-size: 12px;
-    color: #573923;
+    color: #75452b;
+}
+
+.qris-total strong {
+    color: #df6c1e;
+    font-size: 14px;
 }
 
 .confirm-message {
@@ -907,6 +928,12 @@
 }
 </style>
 
+{{-- Midtrans Snap JS: gunakan Client Key Sandbox dari config/services.php --}}
+<script
+    src="https://app.sandbox.midtrans.com/snap/snap.js"
+    data-client-key="{{ config('services.midtrans.client_key') }}">
+</script>
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
 
@@ -915,9 +942,10 @@ document.addEventListener('DOMContentLoaded', function () {
     let selectedPaymentMethod = 'cash';
     let currentGrandTotal = 0;
     let pendingExitUrl = null;
+    let isSubmittingPayment = false;
 
     const rupiah = number =>
-        'Rp ' + Number(number).toLocaleString('id-ID');
+        'Rp ' + Number(number || 0).toLocaleString('id-ID');
 
     const cartItems = document.getElementById('cart-items');
     const productCols = Array.from(document.querySelectorAll('.product-item-col'));
@@ -931,13 +959,21 @@ document.addEventListener('DOMContentLoaded', function () {
     const cashReceivedInput = document.getElementById('cash-received-input');
     const cashChangeLabel = document.getElementById('cash-change-label');
     const confirmPaymentBtn = document.getElementById('confirm-payment-btn');
-
     const exitModal = document.getElementById('exit-confirm-modal');
 
+    function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#039;'
+        })[char]);
+    }
+
     function setAddButtonLabel(buttonEl, isOutOfStock) {
-        if (isOutOfStock) {
-            buttonEl.textContent = 'Stok Habis';
-        } else {
+        buttonEl.textContent = isOutOfStock ? 'Stok Habis' : '';
+        if (!isOutOfStock) {
             buttonEl.innerHTML = '<i class="bi bi-plus-lg"></i> Tambahkan';
         }
     }
@@ -967,7 +1003,6 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function renderCart() {
-
         const items = Object.values(cart);
 
         const totalQuantity = items.reduce(
@@ -980,17 +1015,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         currentGrandTotal = totalPrice;
 
-        document.getElementById('cart-count').textContent =
-            totalQuantity + ' item';
-
-        document.getElementById('total-items').textContent =
-            totalQuantity;
-
-        document.getElementById('grand-total').textContent =
-            rupiah(totalPrice);
-
-        document.getElementById('checkout-button').disabled =
-            items.length === 0;
+        document.getElementById('cart-count').textContent = totalQuantity + ' item';
+        document.getElementById('total-items').textContent = totalQuantity;
+        document.getElementById('grand-total').textContent = rupiah(totalPrice);
+        document.getElementById('checkout-button').disabled = items.length === 0;
 
         if (items.length === 0) {
             cartItems.innerHTML = `
@@ -1007,16 +1035,13 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="cart-item">
                 <strong>${escapeHtml(item.name)}</strong>
                 <small>${escapeHtml(item.size)} · ${rupiah(item.price)}</small>
-
                 <div class="cart-item-controls">
                     <div class="quantity-controls">
                         <button type="button" data-action="minus" data-id="${item.id}">−</button>
                         <strong>${item.quantity}</strong>
                         <button type="button" data-action="plus" data-id="${item.id}">+</button>
                     </div>
-
                     <strong>${rupiah(item.price * item.quantity)}</strong>
-
                     <button class="remove-item" type="button"
                         data-action="remove" data-id="${item.id}">
                         <i class="bi bi-trash"></i>
@@ -1026,17 +1051,8 @@ document.addEventListener('DOMContentLoaded', function () {
         `).join('');
     }
 
-    function escapeHtml(value) {
-        return String(value).replace(/[&<>"']/g, char => ({
-            '&': '&amp;',
-            '<': '&lt;',
-            '>': '&gt;',
-            '"': '&quot;',
-            "'": '&#039;'
-        })[char]);
-    }
-
     function addToCart(payload) {
+        // ID pada tombol produk adalah ID product_sizes, bukan ID products.
         const id = String(payload.id);
         const stock = Number(payload.stock);
 
@@ -1048,6 +1064,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!cart[id]) {
             cart[id] = {
                 id: id,
+                product_size_id: Number(id),
                 name: payload.product,
                 size: payload.size,
                 price: Number(payload.price),
@@ -1068,7 +1085,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function updateCashCalculation() {
         if (selectedPaymentMethod !== 'cash') {
-            confirmPaymentBtn.disabled = false;
+            confirmPaymentBtn.disabled = isSubmittingPayment;
             return;
         }
 
@@ -1077,7 +1094,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (received >= currentGrandTotal && currentGrandTotal > 0) {
             cashChangeLabel.textContent = rupiah(change);
-            confirmPaymentBtn.disabled = false;
+            confirmPaymentBtn.disabled = isSubmittingPayment;
         } else {
             cashChangeLabel.textContent = 'Rp 0';
             confirmPaymentBtn.disabled = true;
@@ -1098,7 +1115,8 @@ document.addEventListener('DOMContentLoaded', function () {
         } else {
             cashPanel.style.display = 'none';
             qrisPanel.style.display = 'block';
-            confirmPaymentBtn.disabled = false;
+            document.getElementById('qris-total-label').textContent = rupiah(currentGrandTotal);
+            confirmPaymentBtn.disabled = isSubmittingPayment;
         }
     }
 
@@ -1107,14 +1125,18 @@ document.addEventListener('DOMContentLoaded', function () {
 
         document.getElementById('payment-total-label').textContent = rupiah(currentGrandTotal);
         document.getElementById('qris-total-label').textContent = rupiah(currentGrandTotal);
+
         cashReceivedInput.value = '';
-        selectPaymentMethod('cash');
+        cashChangeLabel.textContent = 'Rp 0';
 
         paymentModal.classList.add('is-open');
         paymentModal.setAttribute('aria-hidden', 'false');
+        selectPaymentMethod('cash');
     }
 
     function closePaymentModal() {
+        if (isSubmittingPayment) return;
+
         paymentModal.classList.remove('is-open');
         paymentModal.setAttribute('aria-hidden', 'true');
     }
@@ -1129,6 +1151,125 @@ document.addEventListener('DOMContentLoaded', function () {
         exitModal.classList.remove('is-open');
         exitModal.setAttribute('aria-hidden', 'true');
         pendingExitUrl = null;
+    }
+
+    function setSubmitting(isSubmitting) {
+        isSubmittingPayment = isSubmitting;
+        confirmPaymentBtn.disabled = isSubmitting;
+        confirmPaymentBtn.textContent = isSubmitting
+            ? 'Memproses...'
+            : 'Konfirmasi Pembayaran';
+        if (!isSubmitting) updateCashCalculation();
+    }
+
+    function redirectToHistory(message) {
+        if (message) {
+            sessionStorage.setItem('transaksi_message', message);
+        }
+        window.location.href = "{{ route('kasir.riwayat') }}";
+    }
+
+    async function submitTransaction() {
+        if (isSubmittingPayment) return;
+
+        const itemsPayload = Object.values(cart).map(item => ({
+            product_size_id: item.product_size_id,
+            quantity: item.quantity
+        }));
+
+        if (itemsPayload.length === 0) {
+            alert('Keranjang masih kosong.');
+            return;
+        }
+
+        const receivedVal = selectedPaymentMethod === 'cash'
+            ? Number(cashReceivedInput.value || 0)
+            : currentGrandTotal;
+
+        if (selectedPaymentMethod === 'cash' && receivedVal < currentGrandTotal) {
+            alert('Uang yang diterima belum mencukupi.');
+            updateCashCalculation();
+            return;
+        }
+
+        setSubmitting(true);
+
+        try {
+            const response = await fetch("{{ route('kasir.transaksi.store') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    metode_pembayaran: selectedPaymentMethod,
+                    total_belanja: currentGrandTotal,
+                    uang_diterima: receivedVal,
+                    items: itemsPayload
+                })
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                let message = data.message || 'Gagal menyimpan transaksi.';
+                if (data.errors) {
+                    message += '\n' + Object.values(data.errors).flat().join('\n');
+                }
+                throw new Error(message);
+            }
+
+            // CASH: server sudah menyimpan transaksi sebagai lunas.
+            if (selectedPaymentMethod === 'cash') {
+                Object.keys(cart).forEach(id => delete cart[id]);
+                renderCart();
+                paymentModal.classList.remove('is-open');
+                paymentModal.setAttribute('aria-hidden', 'true');
+                redirectToHistory(data.message || 'Pembayaran tunai berhasil disimpan.');
+                return;
+            }
+
+            // QRIS: Snap Token wajib dikembalikan oleh TransaksiController.
+            if (!data.snap_token) {
+                throw new Error('Snap Token tidak ditemukan dari server. Periksa konfigurasi Midtrans dan respons TransaksiController.');
+            }
+
+            if (typeof window.snap === 'undefined') {
+                throw new Error('Midtrans Snap belum berhasil dimuat. Periksa koneksi internet dan Client Key Sandbox.');
+            }
+
+            // Tutup modal pilihan metode, lalu tampilkan halaman pembayaran Midtrans.
+            paymentModal.classList.remove('is-open');
+            paymentModal.setAttribute('aria-hidden', 'true');
+
+            window.snap.pay(data.snap_token, {
+                onSuccess: function (result) {
+                    Object.keys(cart).forEach(id => delete cart[id]);
+                    renderCart();
+                    redirectToHistory('Pembayaran QRIS berhasil. Status transaksi sedang diperbarui.');
+                },
+                onPending: function (result) {
+                    // Jangan tandai lunas dari browser. Status final ditentukan webhook Midtrans.
+                    Object.keys(cart).forEach(id => delete cart[id]);
+                    renderCart();
+                    redirectToHistory('Pembayaran QRIS masih menunggu penyelesaian.');
+                },
+                onError: function (result) {
+                    alert('Pembayaran QRIS gagal diproses. Silakan coba kembali atau periksa riwayat transaksi.');
+                    setSubmitting(false);
+                },
+                onClose: function () {
+                    // Pembeli menutup popup; transaksi tetap dapat berstatus pending.
+                    alert('Jendela pembayaran ditutup. Jika belum membayar, transaksi dapat dilanjutkan sesuai status di riwayat.');
+                    setSubmitting(false);
+                }
+            });
+
+        } catch (error) {
+            alert(error.message || 'Terjadi kendala saat memproses transaksi.');
+            setSubmitting(false);
+        }
     }
 
     filterButtons.forEach(btn => {
@@ -1156,7 +1297,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     cartItems.addEventListener('click', function (event) {
-
         const button = event.target.closest('[data-action]');
         if (!button) return;
 
@@ -1175,15 +1315,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (action === 'minus') {
             cart[id].quantity--;
-
-            if (cart[id].quantity <= 0) {
-                delete cart[id];
-            }
+            if (cart[id].quantity <= 0) delete cart[id];
         }
 
-        if (action === 'remove') {
-            delete cart[id];
-        }
+        if (action === 'remove') delete cart[id];
 
         renderCart();
     });
@@ -1206,93 +1341,39 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.quick-cash-btn').forEach(btn => {
         btn.addEventListener('click', function () {
             const val = this.dataset.cash;
-            if (val === 'pas') {
-                cashReceivedInput.value = currentGrandTotal;
-            } else {
-                cashReceivedInput.value = Number(val);
-            }
+            cashReceivedInput.value = val === 'pas'
+                ? currentGrandTotal
+                : Number(val);
             updateCashCalculation();
         });
     });
 
-    confirmPaymentBtn.addEventListener('click', async function () {
-        const itemsPayload = Object.values(cart);
-        const receivedVal = selectedPaymentMethod === 'cash'
-            ? Number(cashReceivedInput.value || 0)
-            : currentGrandTotal;
-        const changeVal = selectedPaymentMethod === 'cash'
-            ? Math.max(0, receivedVal - currentGrandTotal)
-            : 0;
-
-        confirmPaymentBtn.disabled = true;
-
-        try {
-            const response = await fetch("{{ url('/kasir/transaksi') }}", {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}'
-                },
-                body: JSON.stringify({
-                    metode_pembayaran: selectedPaymentMethod,
-                    total_belanja: currentGrandTotal,
-                    uang_diterima: receivedVal,
-                    kembalian: changeVal,
-                    items: itemsPayload
-                })
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-                Object.keys(cart).forEach(id => delete cart[id]);
-                renderCart();
-                closePaymentModal();
-                window.location.href = data.redirect_url || "{{ route('kasir.riwayat') }}";
-                return;
-            }
-
-            const errData = await response.json().catch(() => ({}));
-            alert(errData.message || 'Gagal menyimpan transaksi. Pastikan route POST /kasir/transaksi sudah terdaftar.');
-        } catch (err) {
-            alert('Terjadi kendala jaringan saat menyimpan transaksi.');
-        } finally {
-            updateCashCalculation();
-        }
-    });
+    confirmPaymentBtn.addEventListener('click', submitTransaction);
 
     document.getElementById('close-payment-modal').addEventListener('click', closePaymentModal);
     document.getElementById('cancel-payment-btn').addEventListener('click', closePaymentModal);
 
     paymentModal.addEventListener('click', function (event) {
-        if (event.target === paymentModal) {
-            closePaymentModal();
-        }
+        if (event.target === paymentModal) closePaymentModal();
     });
 
     document.querySelectorAll('.js-exit-confirm').forEach(link => {
         link.addEventListener('click', function (event) {
             event.preventDefault();
             const targetUrl = this.dataset.exitUrl || this.getAttribute('href');
-            if (targetUrl) {
-                openExitModal(targetUrl);
-            }
+            if (targetUrl) openExitModal(targetUrl);
         });
     });
 
     document.getElementById('confirm-exit-btn').addEventListener('click', function () {
-        if (pendingExitUrl) {
-            window.location.href = pendingExitUrl;
-        }
+        if (pendingExitUrl) window.location.href = pendingExitUrl;
     });
 
     document.getElementById('close-exit-modal').addEventListener('click', closeExitModal);
     document.getElementById('cancel-exit-btn').addEventListener('click', closeExitModal);
 
     exitModal.addEventListener('click', function (event) {
-        if (event.target === exitModal) {
-            closeExitModal();
-        }
+        if (event.target === exitModal) closeExitModal();
     });
 
     document.addEventListener('keydown', function (event) {
@@ -1303,7 +1384,6 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     applyCategoryFilter(activeFilter);
-
 });
 </script>
 

@@ -15,6 +15,8 @@ class Order extends Model
         'invoice_number',
         'user_id',
         'total_price',
+        'amount_paid',
+        'change_amount',
         'status',
         'order_date',
     ];
@@ -23,6 +25,8 @@ class Order extends Model
     {
         return [
             'total_price' => 'decimal:2',
+            'amount_paid' => 'decimal:2',
+            'change_amount' => 'decimal:2',
             'order_date' => 'datetime',
         ];
     }

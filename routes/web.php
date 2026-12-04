@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\KasirController;
@@ -13,24 +14,38 @@ use App\Http\Controllers\TransaksiController;
 use App\Http\Controllers\LaporanController;
 
 
-// Halaman utama
+// ======================================
+// HALAMAN UTAMA
+// ======================================
+
 Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// Login
+
+// ======================================
+// LOGIN
+// ======================================
+
 Route::middleware('guest')->group(function () {
+
     Route::get('/login', [AuthController::class, 'showLogin'])
         ->name('login');
 
     Route::post('/login', [AuthController::class, 'login'])
         ->name('login.process');
+
 });
 
-// Logout
+
+// ======================================
+// LOGOUT
+// ======================================
+
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
+
 
 // ======================================
 // HALAMAN ADMIN
@@ -41,32 +56,45 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
 
+        // Dashboard
         Route::get('/dashboard', [AdminController::class, 'dashboard'])
             ->name('dashboard');
 
+
+        // Manajemen Produk
         Route::resource('produk', ProductController::class)
             ->except(['show'])
             ->names('produk');
 
+
+        // Manajemen Kategori
         Route::resource('kategori', CategoryController::class)
             ->except(['show'])
             ->names('kategori');
 
+
+        // Manajemen Varian
         Route::resource('varian', VariantController::class)
             ->except(['show'])
             ->names('varian');
 
+
+        // Manajemen Stok
         Route::get('/stok', [StockController::class, 'index'])
             ->name('stok.index');
+
         Route::post('/stok/update', [StockController::class, 'updateStock'])
             ->name('stok.update');
 
+
+        // Manajemen Kasir
         Route::resource('kasir', KasirManagementController::class)
             ->except(['show'])
             ->names('kasir');
 
         Route::patch('/kasir/{id}/status', [KasirManagementController::class, 'toggleStatus'])
             ->name('kasir.toggleStatus');
+
 
         // Laporan Penjualan
         Route::get('/laporan', [LaporanController::class, 'index'])
@@ -77,7 +105,9 @@ Route::middleware(['auth', 'role:admin'])
 
         Route::get('/laporan/cetak-pdf', [LaporanController::class, 'cetakPdf'])
             ->name('laporan.cetak-pdf');
+
     });
+
 
 // ======================================
 // HALAMAN KASIR
@@ -92,13 +122,31 @@ Route::middleware(['auth', 'role:kasir'])
         Route::get('/dashboard', [KasirController::class, 'dashboard'])
             ->name('dashboard');
 
-        // Transaksi Baru & Simpan Transaksi
+
+        // Transaksi Baru
         Route::get('/transaksi', [KasirController::class, 'transaksiBaru'])
             ->name('transaksi');
+
+
+        // Simpan Transaksi
         Route::post('/transaksi', [TransaksiController::class, 'store'])
             ->name('transaksi.store');
+
 
         // Riwayat Penjualan
         Route::get('/riwayat', [TransaksiController::class, 'index'])
             ->name('riwayat');
+
     });
+
+
+// ======================================
+// NOTIFIKASI MIDTRANS
+// ======================================
+
+// Endpoint ini tidak menggunakan middleware auth karena
+// notifikasi dikirim langsung oleh server Midtrans.
+// Keamanannya akan diverifikasi menggunakan signature key.
+
+Route::post('/midtrans/notification', [TransaksiController::class, 'notification'])
+    ->name('midtrans.notification');
