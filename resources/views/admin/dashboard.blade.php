@@ -77,10 +77,10 @@
                 </div>
             </div>
 
-            <form action="{{ route('logout') }}" method="POST">
+            <form id="logout-form" action="{{ route('logout') }}" method="POST">
                 @csrf
 
-                <button type="submit" class="logout-button">
+                <button type="button" id="open-logout-modal" class="logout-button">
                     <i class="bi bi-box-arrow-left"></i>
                     Keluar
                 </button>
@@ -485,6 +485,83 @@
     </main>
 
 </div>
+
+{{-- MODAL KONFIRMASI KELUAR --}}
+<div id="logout-confirm-modal" class="logout-modal-backdrop" aria-hidden="true">
+    <div class="logout-modal-card" role="dialog" aria-modal="true" aria-labelledby="logout-modal-title">
+        <div class="logout-modal-header">
+            <div>
+                <span class="logout-modal-label">KONFIRMASI</span>
+                <h5 id="logout-modal-title">Keluar dari Admin</h5>
+            </div>
+            <button type="button" id="close-logout-modal" class="logout-close-btn" aria-label="Tutup">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+
+        <div class="logout-modal-body">
+            <p class="logout-confirm-message">Apakah Anda yakin ingin keluar dari akun administrator?</p>
+        </div>
+
+        <div class="logout-modal-footer">
+            <button type="button" id="cancel-logout-btn" class="logout-secondary-btn">Batal</button>
+            <button type="button" id="confirm-logout-btn" class="logout-primary-btn">Ya, Keluar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const logoutModal = document.getElementById('logout-confirm-modal');
+    const logoutForm = document.getElementById('logout-form');
+    const openLogoutBtn = document.getElementById('open-logout-modal');
+    const closeLogoutBtn = document.getElementById('close-logout-modal');
+    const cancelLogoutBtn = document.getElementById('cancel-logout-btn');
+    const confirmLogoutBtn = document.getElementById('confirm-logout-btn');
+
+    function openLogoutModal() {
+        logoutModal.classList.add('is-open');
+        logoutModal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLogoutModal() {
+        logoutModal.classList.remove('is-open');
+        logoutModal.setAttribute('aria-hidden', 'true');
+    }
+
+    if (openLogoutBtn) {
+        openLogoutBtn.addEventListener('click', openLogoutModal);
+    }
+
+    if (closeLogoutBtn) {
+        closeLogoutBtn.addEventListener('click', closeLogoutModal);
+    }
+
+    if (cancelLogoutBtn) {
+        cancelLogoutBtn.addEventListener('click', closeLogoutModal);
+    }
+
+    if (confirmLogoutBtn && logoutForm) {
+        confirmLogoutBtn.addEventListener('click', function () {
+            logoutForm.submit();
+        });
+    }
+
+    if (logoutModal) {
+        logoutModal.addEventListener('click', function (event) {
+            if (event.target === logoutModal) {
+                closeLogoutModal();
+            }
+        });
+    }
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && logoutModal && logoutModal.classList.contains('is-open')) {
+            closeLogoutModal();
+        }
+    });
+});
+</script>
 
 @endsection
 
@@ -1236,6 +1313,112 @@
 .dashboard-footer i {
     color: #ed7542;
     font-size: 9px;
+}
+
+/* =====================================
+   MODAL KONFIRMASI KELUAR
+===================================== */
+
+.logout-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(45, 25, 10, 0.5);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 1060;
+}
+
+.logout-modal-backdrop.is-open {
+    display: flex;
+}
+
+.logout-modal-card {
+    width: 100%;
+    max-width: 400px;
+    background: #ffffff;
+    border: 1px solid #f1e5da;
+    border-radius: 18px;
+    box-shadow: 0 18px 40px rgba(60, 30, 10, 0.22);
+    color: #573923;
+    overflow: hidden;
+}
+
+.logout-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 16px 20px;
+    border-bottom: 1px solid #f3e8de;
+}
+
+.logout-modal-label {
+    color: #e97927;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+}
+
+.logout-modal-header h5 {
+    margin: 3px 0 2px;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.logout-close-btn {
+    width: 32px;
+    height: 32px;
+    border: 1px solid #f0dfd0;
+    border-radius: 9px;
+    background: #fff8f2;
+    color: #75452b;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.logout-modal-body {
+    padding: 18px 20px;
+}
+
+.logout-confirm-message {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.logout-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 20px 18px;
+    border-top: 1px solid #f3e8de;
+}
+
+.logout-secondary-btn,
+.logout-primary-btn {
+    padding: 10px 15px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.logout-secondary-btn {
+    background: #fff5ec;
+    border: 1px solid #edd9c8;
+    color: #75452b;
+}
+
+.logout-primary-btn {
+    background: #ed792a;
+    border: none;
+    color: #ffffff;
+}
+
+.logout-primary-btn:hover {
+    background: #d9661a;
 }
 
 /* =====================================
