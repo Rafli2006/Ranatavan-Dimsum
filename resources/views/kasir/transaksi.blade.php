@@ -13,7 +13,7 @@
             <p>Pilih produk dan mulai transaksi penjualan.</p>
         </div>
 
-        <a href="{{ route('kasir.dashboard') }}" class="back-button js-exit-confirm" data-exit-url="{{ route('kasir.dashboard') }}">
+        <a href="{{ route('kasir.dashboard') }}" class="back-button">
             <i class="bi bi-arrow-left"></i> Dashboard
         </a>
     </div>
@@ -319,30 +319,6 @@
         <div class="app-modal-footer">
             <button type="button" id="cancel-payment-btn" class="secondary-modal-btn">Batal</button>
             <button type="button" id="confirm-payment-btn" class="primary-modal-btn">Konfirmasi Pembayaran</button>
-        </div>
-    </div>
-</div>
-
-{{-- MODAL KONFIRMASI KELUAR --}}
-<div id="exit-confirm-modal" class="app-modal-backdrop" aria-hidden="true">
-    <div class="app-modal-card confirm-card" role="dialog" aria-modal="true" aria-labelledby="exit-modal-title">
-        <div class="app-modal-header">
-            <div>
-                <span class="header-label">KONFIRMASI</span>
-                <h5 id="exit-modal-title">Keluar dari Kasir</h5>
-            </div>
-            <button type="button" id="close-exit-modal" class="close-modal-btn" aria-label="Tutup">
-                <i class="bi bi-x-lg"></i>
-            </button>
-        </div>
-
-        <div class="app-modal-body">
-            <p class="confirm-message">Apakah Anda yakin ingin keluar ke dashboard?</p>
-        </div>
-
-        <div class="app-modal-footer">
-            <button type="button" id="cancel-exit-btn" class="secondary-modal-btn">Batal</button>
-            <button type="button" id="confirm-exit-btn" class="primary-modal-btn">Ya, Keluar</button>
         </div>
     </div>
 </div>
@@ -655,7 +631,7 @@
     margin-top: 9px;
 }
 
-/* Modal Pembayaran & Konfirmasi */
+/* Modal Pembayaran */
 .app-modal-backdrop {
     position: fixed;
     inset: 0;
@@ -681,10 +657,6 @@
     border-radius: 18px;
     box-shadow: 0 18px 40px rgba(60, 30, 10, 0.22);
     color: #573923;
-}
-
-.app-modal-card.confirm-card {
-    max-width: 400px;
 }
 
 .app-modal-header {
@@ -872,12 +844,6 @@
     font-size: 14px;
 }
 
-.confirm-message {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-}
-
 .app-modal-footer {
     display: flex;
     justify-content: flex-end;
@@ -941,7 +907,6 @@ document.addEventListener('DOMContentLoaded', function () {
     let activeFilter = 'semua';
     let selectedPaymentMethod = 'cash';
     let currentGrandTotal = 0;
-    let pendingExitUrl = null;
     let isSubmittingPayment = false;
 
     const rupiah = number =>
@@ -959,7 +924,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const cashReceivedInput = document.getElementById('cash-received-input');
     const cashChangeLabel = document.getElementById('cash-change-label');
     const confirmPaymentBtn = document.getElementById('confirm-payment-btn');
-    const exitModal = document.getElementById('exit-confirm-modal');
 
     function escapeHtml(value) {
         return String(value).replace(/[&<>"']/g, char => ({
@@ -1139,18 +1103,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
         paymentModal.classList.remove('is-open');
         paymentModal.setAttribute('aria-hidden', 'true');
-    }
-
-    function openExitModal(url) {
-        pendingExitUrl = url;
-        exitModal.classList.add('is-open');
-        exitModal.setAttribute('aria-hidden', 'false');
-    }
-
-    function closeExitModal() {
-        exitModal.classList.remove('is-open');
-        exitModal.setAttribute('aria-hidden', 'true');
-        pendingExitUrl = null;
     }
 
     function setSubmitting(isSubmitting) {
@@ -1357,29 +1309,9 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.target === paymentModal) closePaymentModal();
     });
 
-    document.querySelectorAll('.js-exit-confirm').forEach(link => {
-        link.addEventListener('click', function (event) {
-            event.preventDefault();
-            const targetUrl = this.dataset.exitUrl || this.getAttribute('href');
-            if (targetUrl) openExitModal(targetUrl);
-        });
-    });
-
-    document.getElementById('confirm-exit-btn').addEventListener('click', function () {
-        if (pendingExitUrl) window.location.href = pendingExitUrl;
-    });
-
-    document.getElementById('close-exit-modal').addEventListener('click', closeExitModal);
-    document.getElementById('cancel-exit-btn').addEventListener('click', closeExitModal);
-
-    exitModal.addEventListener('click', function (event) {
-        if (event.target === exitModal) closeExitModal();
-    });
-
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') {
             if (paymentModal.classList.contains('is-open')) closePaymentModal();
-            if (exitModal.classList.contains('is-open')) closeExitModal();
         }
     });
 
