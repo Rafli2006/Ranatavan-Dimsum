@@ -5,406 +5,560 @@
 @section('content')
 
 @php
+    use App\Models\Category;
+    use App\Models\Variant;
+
     $logoUrl = asset('images/logo/logo.jpeg');
+    $totalCategories = Category::count();
+    $totalVariants = Variant::count();
 @endphp
 
-<div class="product-page">
+<div class="admin-dashboard product-dashboard">
 
-    {{-- HEADER --}}
-    <div class="product-header">
-        <div class="header-content">
-            <span class="header-label">
-                <i class="bi bi-box-seam"></i>
-                MANAJEMEN PRODUK
-            </span>
+    {{-- SIDEBAR --}}
+    <aside class="admin-sidebar">
 
-            <h2>Data Produk Dimsum</h2>
-
-            <p>
-                Kelola produk, ukuran, harga, dan persediaan
-                Ranatavan Dimsum dengan mudah.
-            </p>
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                @if (file_exists(public_path('images/logo/logo.jpeg')))
+                    <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
+                @else
+                    🥟
+                @endif
+            </div>
+            <div>
+                <h5>Ranatavan</h5>
+                <span>DIMSUM MANAGEMENT</span>
+            </div>
         </div>
 
-        <div class="header-actions">
-            <a href="{{ route('admin.dashboard') }}" class="btn-dashboard">
-                <i class="bi bi-arrow-left"></i>
-                Dashboard
+        <div class="sidebar-label">MENU UTAMA</div>
+
+        <nav class="sidebar-menu">
+            <div class="sidebar-hover-pill" aria-hidden="true"></div>
+
+            <a href="{{ route('admin.dashboard') }}" class="sidebar-link">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Dashboard</span>
             </a>
 
-            <a href="{{ route('admin.produk.create') }}" class="btn-add-product">
-                <i class="bi bi-plus-lg"></i>
-                Tambah Produk
+            <a href="{{ route('admin.kasir.index') }}" class="sidebar-link">
+                <i class="bi bi-people"></i>
+                <span>Data Kasir</span>
             </a>
-        </div>
-    </div>
 
-    {{-- NOTIFIKASI --}}
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show custom-alert">
-            <i class="bi bi-check-circle-fill me-2"></i>
-            {{ session('success') }}
+            <a href="{{ route('admin.kategori.index') }}" class="sidebar-link">
+                <i class="bi bi-tags"></i>
+                <span>Data Kategori</span>
+            </a>
 
-            <button type="button"
-                    class="btn-close"
-                    data-bs-dismiss="alert"></button>
-        </div>
-    @endif
-
-    @if($errors->any())
-        <div class="alert alert-danger custom-alert">
-            <strong>
-                <i class="bi bi-exclamation-circle-fill me-2"></i>
-                Terjadi kesalahan:
-            </strong>
-
-            <ul class="mb-0 mt-2">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    {{-- RINGKASAN --}}
-    <div class="summary-grid">
-
-        <div class="summary-card card-orange">
-            <div class="summary-icon orange">
-                <i class="bi bi-box-seam"></i>
-            </div>
-
-            <div class="summary-info">
-                <span class="summary-title">Total Produk</span>
-                <h3>{{ $products->total() }}</h3>
-                <small>Produk terdaftar</small>
-            </div>
-
-            <div class="summary-decoration" aria-hidden="true">
-                <i class="bi bi-bag-check-fill"></i>
-            </div>
-        </div>
-
-        <div class="summary-card card-peach">
-            <div class="summary-icon peach">
+            <a href="{{ route('admin.varian.index') }}" class="sidebar-link">
                 <i class="bi bi-grid"></i>
-            </div>
+                <span>Data Varian</span>
+            </a>
 
-            <div class="summary-info">
-                <span class="summary-title">Produk Ditampilkan</span>
-                <h3>{{ $products->count() }}</h3>
-                <small>Pada halaman ini</small>
-            </div>
+            <a href="{{ route('admin.produk.index') }}" class="sidebar-link active">
+                <i class="bi bi-box-seam"></i>
+                <span>Data Produk</span>
+            </a>
 
-            <div class="summary-decoration" aria-hidden="true">
-                <i class="bi bi-collection-fill"></i>
-            </div>
-        </div>
+        </nav>
 
-        <div class="summary-card card-green">
-            <div class="summary-icon green">
-                <i class="bi bi-rulers"></i>
-            </div>
+        <div class="sidebar-label mt-4">LAINNYA</div>
 
-            <div class="summary-info">
-                <span class="summary-title">Jenis Ukuran</span>
-                <h3>{{ $products->sum(fn($product) => $product->sizes->where('is_active', true)->count()) }}</h3>
-                <small>Ukuran aktif pada halaman ini</small>
-            </div>
+        <nav class="sidebar-menu">
+            <div class="sidebar-hover-pill" aria-hidden="true"></div>
 
-            <div class="summary-decoration" aria-hidden="true">
-                <i class="bi bi-tags-fill"></i>
-            </div>
-        </div>
+            <a href="{{ route('admin.stok.index') }}" class="sidebar-link">
+                <i class="bi bi-boxes"></i>
+                <span>Manajemen Stok</span>
+            </a>
 
-    </div>
+            <a href="{{ route('admin.laporan.index') }}" class="sidebar-link">
+                <i class="bi bi-receipt"></i>
+                <span>Laporan Penjualan</span>
+            </a>
 
-    {{-- TABEL PRODUK --}}
-    <div class="product-table-card">
+        </nav>
 
-        <div class="table-card-header">
-            <div class="table-heading">
-                <div class="table-heading-icon">
-                    <i class="bi bi-list-ul"></i>
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}
                 </div>
+
+                <div class="profile-info">
+                    <strong>{{ Auth::user()->name ?? 'Administrator' }}</strong>
+                    <span>Administrator</span>
+                </div>
+            </div>
+
+            <form id="logout-form" action="{{ route('logout') }}" method="POST">
+                @csrf
+
+                <button type="submit" class="logout-button">
+                    <i class="bi bi-box-arrow-left"></i>
+                    Keluar
+                </button>
+            </form>
+
+        </div>
+
+    </aside>
+
+    {{-- MAIN AREA --}}
+    <main class="admin-main">
+
+        {{-- TOPBAR --}}
+        <header class="admin-topbar">
+
+            <div>
+                <div class="topbar-caption">
+                    RANATAVAN DIMSUM / ADMIN
+                </div>
+
+                <h5>Data Produk</h5>
+            </div>
+
+            <div class="topbar-right">
+
+                <div class="topbar-date">
+                    <i class="bi bi-calendar3"></i>
+                    {{ now()->translatedFormat('d F Y') }}
+                </div>
+
+                <div class="topbar-user">
+
+                    <div class="topbar-avatar">
+                        {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}
+                    </div>
+
+                    <div>
+                        <strong>{{ Auth::user()->name ?? 'Administrator' }}</strong>
+                        <span>Administrator</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </header>
+
+        {{-- CONTENT --}}
+        <div class="dashboard-content">
+
+            {{-- PAGE BANNER --}}
+            <section class="product-banner">
+
+                <div class="product-banner-content">
+
+                    <span class="product-tag">
+                        <i class="bi bi-box-seam"></i>
+                        MANAJEMEN PRODUK
+                    </span>
+
+                    <h1>Data Produk Dimsum</h1>
+
+                    <p>
+                        Kelola produk, ukuran, harga, dan persediaan
+                        Ranatavan Dimsum dengan mudah.
+                    </p>
+
+                </div>
+
+                <div class="product-banner-decoration">
+                    🥟
+                </div>
+
+                <a href="{{ route('admin.produk.create') }}"
+                   class="add-product-button">
+                    <i class="bi bi-plus-lg"></i>
+                    Tambah Produk
+                </a>
+
+            </section>
+
+            {{-- NOTIFIKASI --}}
+            @if (session('success'))
+                <div class="alert alert-success product-alert">
+                    <i class="bi bi-check-circle-fill"></i>
+                    <div>{{ session('success') }}</div>
+                </div>
+            @endif
+
+            @if (session('error'))
+                <div class="alert alert-danger product-alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <div>{{ session('error') }}</div>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="alert alert-danger product-alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <div>
+                        <strong>Terjadi kesalahan:</strong>
+                        <ul class="mb-0 mt-1">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            {{-- SECTION HEADING --}}
+            <div class="section-heading">
 
                 <div>
-                    <h5>Daftar Produk</h5>
-                    <p>Informasi lengkap produk yang tersedia di toko.</p>
+                    <span class="section-eyebrow">OVERVIEW</span>
+                    <h4>Ringkasan Data</h4>
+                    <p>Informasi keseluruhan produk, kategori, dan varian.</p>
                 </div>
+
+                <div class="overview-date">
+                    <i class="bi bi-clock-history"></i>
+                    Data saat ini
+                </div>
+
             </div>
 
-            <div class="product-count">
-                <i class="bi bi-box-seam"></i>
-                {{ $products->total() }} Produk
+            {{-- STATISTICS --}}
+            <div class="stats-grid product-stats-grid">
+
+                <div class="stat-card">
+
+                    <div class="stat-top">
+                        <div class="stat-icon icon-orange">
+                            <i class="bi bi-box-seam"></i>
+                        </div>
+
+                        <span class="stat-label">TOTAL PRODUK</span>
+                    </div>
+
+                    <h2>{{ number_format($products->total()) }}</h2>
+
+                    <p>Produk terdaftar</p>
+
+                    <a href="#daftar-produk">
+                        Lihat produk
+                        <i class="bi bi-arrow-down"></i>
+                    </a>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <div class="stat-top">
+                        <div class="stat-icon icon-peach">
+                            <i class="bi bi-grid"></i>
+                        </div>
+
+                        <span class="stat-label">DITAMPILKAN</span>
+                    </div>
+
+                    <h2>{{ number_format($products->count()) }}</h2>
+
+                    <p>Pada halaman ini</p>
+
+                    <a href="{{ route('admin.kategori.index') }}">
+                        {{ $totalCategories }} Kategori
+                        <i class="bi bi-arrow-up-right"></i>
+                    </a>
+
+                </div>
+
+                <div class="stat-card">
+
+                    <div class="stat-top">
+                        <div class="stat-icon icon-green">
+                            <i class="bi bi-rulers"></i>
+                        </div>
+
+                        <span class="stat-label">JENIS UKURAN</span>
+                    </div>
+
+                    <h2>{{ number_format($products->sum(fn($product) => $product->sizes->where('is_active', true)->count())) }}</h2>
+
+                    <p>Ukuran aktif pada halaman ini</p>
+
+                    <a href="{{ route('admin.varian.index') }}">
+                        {{ $totalVariants }} Varian
+                        <i class="bi bi-arrow-up-right"></i>
+                    </a>
+
+                </div>
+
             </div>
-        </div>
 
-        <div class="table-responsive">
-            <table class="table product-table align-middle">
+            {{-- PRODUCT TABLE --}}
+            <section class="product-table-card" id="daftar-produk">
 
-                <thead>
-                    <tr>
-                        <th width="55">No.</th>
-                        <th>Nama Produk</th>
-                        <th>Kategori</th>
-                        <th>Varian</th>
-                        <th>Ukuran & Harga</th>
-                        <th>Stok</th>
-                        <th>Status</th>
-                        <th width="150">Aksi</th>
-                    </tr>
-                </thead>
+                <div class="table-card-heading">
 
-                <tbody>
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="table-heading-icon">
+                            <i class="bi bi-list-ul"></i>
+                        </div>
 
-                    @forelse($products as $product)
+                        <div>
+                            <h5>Daftar Produk</h5>
+                            <p>
+                                Informasi lengkap produk yang tersedia di toko.
+                            </p>
+                        </div>
+                    </div>
 
-                        @php
-                            $activeSizes = $product->sizes->where('is_active', true);
+                    <div class="product-count-pill">
+                        <i class="bi bi-box-seam"></i>
+                        {{ number_format($products->total()) }} Produk
+                    </div>
 
-                            /*
-                            |--------------------------------------------------------------------------
-                            | PEMETAAN GAMBAR PRODUK
-                            |--------------------------------------------------------------------------
-                            */
+                </div>
 
-                            $productName = mb_strtolower(trim($product->name));
-                            $variantName = mb_strtolower(trim($product->variant->name ?? ''));
+                <div class="table-responsive">
 
-                            $productSearch = $productName . ' ' . $variantName;
+                    <table class="table product-table align-middle mb-0">
 
-                            $productImage = null;
+                        <thead>
+                            <tr>
+                                <th width="55">NO.</th>
+                                <th>NAMA PRODUK</th>
+                                <th>KATEGORI</th>
+                                <th>VARIAN</th>
+                                <th>UKURAN &amp; HARGA</th>
+                                <th>STOK</th>
+                                <th>STATUS</th>
+                                <th class="text-center" width="150">AKSI</th>
+                            </tr>
+                        </thead>
 
-                            // Dimsum Kukus Mentai: selalu gunakan foto isi 6
-                            if (
-                                str_contains($productSearch, 'kukus') &&
-                                str_contains($productSearch, 'mentai')
-                            ) {
-                                $productImage = 'dimsum mentai isi 6.jpeg';
+                        <tbody>
 
-                            // Dimsum Kukus Ori: selalu gunakan foto isi 6
-                            } elseif (
-                                str_contains($productSearch, 'kukus') &&
-                                (
-                                    str_contains($productSearch, 'ori') ||
-                                    str_contains($productSearch, 'original')
-                                )
-                            ) {
-                                $productImage = 'dimsum ori isi 6.jpeg';
+                            @forelse ($products as $product)
 
-                            // Dimsum Goreng Mentai
-                            } elseif (
-                                str_contains($productSearch, 'goreng') &&
-                                str_contains($productSearch, 'mentai')
-                            ) {
-                                $productImage = file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
-                                    ? 'dimsum goreng mentai isi 3.jpeg'
-                                    : 'dimsum goreng mentai isi 6.jpeg';
+                                @php
+                                    $activeSizes = $product->sizes->where('is_active', true);
 
-                            // Dimsum Goreng
-                            } elseif (str_contains($productSearch, 'goreng')) {
-                                $productImage = file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
-                                    ? 'dimsum goreng isi 3.jpeg'
-                                    : 'dimsum goreng isi 6.jpeg';
+                                    $productName = mb_strtolower(trim($product->name ?? ''));
+                                    $variantName = mb_strtolower(trim($product->variant->name ?? ''));
+                                    $productSearch = $productName . ' ' . $variantName;
 
-                            // Dimsum Bakar
-                            } elseif (str_contains($productSearch, 'bakar')) {
-                                $productImage = 'dimsum bakar.jpeg';
+                                    $productImage = null;
 
-                            // Dimsum Mentai biasa
-                            } elseif (str_contains($productSearch, 'mentai')) {
-                                $productImage = 'dimsum mentai isi 6.jpeg';
+                                    if (str_contains($productSearch, 'kukus') && str_contains($productSearch, 'mentai')) {
+                                        $productImage = 'dimsum mentai isi 6.jpeg';
+                                    } elseif (str_contains($productSearch, 'kukus') && (str_contains($productSearch, 'ori') || str_contains($productSearch, 'original'))) {
+                                        $productImage = 'dimsum ori isi 6.jpeg';
+                                    } elseif (str_contains($productSearch, 'goreng') && str_contains($productSearch, 'mentai')) {
+                                        $productImage = file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
+                                            ? 'dimsum goreng mentai isi 3.jpeg'
+                                            : 'dimsum goreng mentai isi 6.jpeg';
+                                    } elseif (str_contains($productSearch, 'goreng')) {
+                                        $productImage = file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
+                                            ? 'dimsum goreng isi 3.jpeg'
+                                            : 'dimsum goreng isi 6.jpeg';
+                                    } elseif (str_contains($productSearch, 'bakar')) {
+                                        $productImage = 'dimsum bakar.jpeg';
+                                    } elseif (str_contains($productSearch, 'mentai')) {
+                                        $productImage = 'dimsum mentai isi 6.jpeg';
+                                    } elseif (str_contains($productSearch, 'ori') || str_contains($productSearch, 'original')) {
+                                        $productImage = 'dimsum ori isi 6.jpeg';
+                                    }
 
-                            // Dimsum Ori biasa
-                            } elseif (
-                                str_contains($productSearch, 'ori') ||
-                                str_contains($productSearch, 'original')
-                            ) {
-                                $productImage = 'dimsum ori isi 6.jpeg';
-                            }
+                                    $imagePath = $productImage ? public_path('images/products/' . $productImage) : null;
+                                    $imageExists = $imagePath && file_exists($imagePath);
 
-                            $imagePath = $productImage
-                                ? public_path('images/products/' . $productImage)
-                                : null;
+                                    $rawStatus = strtolower(trim((string) ($product->status ?? '')));
+                                    $isStatusActive = in_array($rawStatus, ['active', 'aktif', 'tersedia', 'available', '1', 'true'], true)
+                                        || ((bool) ($product->is_active ?? false) === true);
+                                @endphp
 
-                            $imageExists = $imagePath && file_exists($imagePath);
-                        @endphp
+                                <tr>
 
-                        <tr>
+                                    <td>
+                                        <span class="number-badge">
+                                            {{ ($products->firstItem() ?? 1) + $loop->index }}
+                                        </span>
+                                    </td>
 
-                            {{-- NOMOR --}}
-                            <td class="number-column">
-                                {{ $loop->iteration + ($products->currentPage() - 1) * $products->perPage() }}
-                            </td>
+                                    <td>
+                                        <div class="product-name">
 
-                            {{-- NAMA PRODUK DAN FOTO --}}
-                            <td>
-                                <div class="product-name">
-
-                                    <div class="product-image-wrapper">
-                                        @if($imageExists)
-                                            <img
-                                                src="{{ asset('images/products/' . rawurlencode($productImage)) }}"
-                                                alt="{{ $product->name }}"
-                                                class="product-image"
-                                                loading="lazy"
-                                            >
-                                        @else
-                                            <div class="product-image-fallback">
-                                                🥟
+                                            <div class="product-image-wrapper">
+                                                @if ($imageExists)
+                                                    <img
+                                                        src="{{ asset('images/products/' . rawurlencode($productImage)) }}"
+                                                        alt="{{ $product->name }}"
+                                                        class="product-image"
+                                                        loading="lazy"
+                                                    >
+                                                @else
+                                                    <div class="product-image-fallback">
+                                                        🥟
+                                                    </div>
+                                                @endif
                                             </div>
+
+                                            <div class="product-detail">
+                                                <strong>{{ $product->name }}</strong>
+                                                <small>{{ $product->description ?: 'Produk Ranatavan Dimsum' }}</small>
+                                            </div>
+
+                                        </div>
+                                    </td>
+
+                                    <td>
+                                        <span class="category-label">
+                                            <i class="bi bi-tag-fill"></i>
+                                            {{ $product->category->name ?? '-' }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        <span class="variant-text">
+                                            {{ $product->variant->name ?? '-' }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @forelse ($activeSizes as $size)
+                                            <div class="size-info">
+                                                <span>{{ $size->name }}</span>
+                                                <strong>Rp{{ number_format($size->price, 0, ',', '.') }}</strong>
+                                            </div>
+                                        @empty
+                                            <span class="empty-text">Belum ada ukuran aktif</span>
+                                        @endforelse
+                                    </td>
+
+                                    <td>
+                                        @forelse ($activeSizes as $size)
+                                            <div class="stock-info">
+                                                <i class="bi bi-box"></i>
+                                                {{ number_format($size->stock) }}
+                                                <small>stok</small>
+                                            </div>
+                                        @empty
+                                            <span class="empty-text">-</span>
+                                        @endforelse
+                                    </td>
+
+                                    <td>
+                                        @if ($isStatusActive && $activeSizes->isNotEmpty())
+                                            <span class="status-badge available">
+                                                <i class="bi bi-check-circle-fill"></i>
+                                                Tersedia
+                                            </span>
+                                        @else
+                                            <span class="status-badge unavailable">
+                                                <i class="bi bi-x-circle-fill"></i>
+                                                Tidak tersedia
+                                            </span>
                                         @endif
-                                    </div>
+                                    </td>
 
-                                    <div class="product-detail">
-                                        <strong>{{ $product->name }}</strong>
+                                    <td>
+                                        <div class="action-buttons">
 
-                                        <small>
-                                            {{ $product->description ?: 'Produk Ranatavan Dimsum' }}
-                                        </small>
-                                    </div>
+                                            <a href="{{ route('admin.produk.edit', $product->id) }}"
+                                               class="action-button edit-button">
+                                                <i class="bi bi-pencil-square"></i>
+                                                Edit
+                                            </a>
 
-                                </div>
-                            </td>
+                                            <form action="{{ route('admin.produk.destroy', $product->id) }}"
+                                                  method="POST"
+                                                  onsubmit="return confirm('Yakin ingin menghapus produk {{ $product->name }}?')">
 
-                            {{-- KATEGORI --}}
-                            <td>
-                                <span class="category-label">
-                                    <i class="bi bi-tag-fill"></i>
-                                    {{ $product->category->name ?? '-' }}
-                                </span>
-                            </td>
+                                                @csrf
+                                                @method('DELETE')
 
-                            {{-- VARIAN --}}
-                            <td>
-                                <span class="variant-text">
-                                    {{ $product->variant->name ?? '-' }}
-                                </span>
-                            </td>
+                                                <button type="submit"
+                                                        class="action-button delete-button">
+                                                    <i class="bi bi-trash"></i>
+                                                    Hapus
+                                                </button>
 
-                            {{-- UKURAN DAN HARGA --}}
-                            <td>
-                                @forelse($activeSizes as $size)
-                                    <div class="size-info">
-                                        <span>{{ $size->name }}</span>
+                                            </form>
 
-                                        <strong>
-                                            Rp{{ number_format($size->price, 0, ',', '.') }}
-                                        </strong>
-                                    </div>
-                                @empty
-                                    <span class="empty-text">
-                                        Belum ada ukuran aktif
-                                    </span>
-                                @endforelse
-                            </td>
+                                        </div>
+                                    </td>
 
-                            {{-- STOK --}}
-                            <td>
-                                @forelse($activeSizes as $size)
-                                    <div class="stock-info">
-                                        <i class="bi bi-box"></i>
-                                        {{ number_format($size->stock) }}
-                                        <small>stok</small>
-                                    </div>
-                                @empty
-                                    <span class="empty-text">-</span>
-                                @endforelse
-                            </td>
+                                </tr>
 
-                            {{-- STATUS --}}
-                            <td>
-                                @if($product->status === 'tersedia' && $activeSizes->isNotEmpty())
-                                    <span class="status-badge available">
-                                        <i class="bi bi-check-circle-fill"></i>
-                                        Tersedia
-                                    </span>
-                                @else
-                                    <span class="status-badge unavailable">
-                                        <i class="bi bi-x-circle-fill"></i>
-                                        Tidak tersedia
-                                    </span>
-                                @endif
-                            </td>
+                            @empty
 
-                            {{-- AKSI --}}
-                            <td>
-                                <div class="action-buttons">
+                                <tr>
+                                    <td colspan="8">
+                                        <div class="empty-state">
+                                            <i class="bi bi-inbox"></i>
+                                            <h6>Belum Ada Produk</h6>
+                                            <p>
+                                                Kamu belum menambahkan produk dimsum.
+                                                Mulai tambahkan produk pertama sekarang.
+                                            </p>
 
-                                    <a href="{{ route('admin.produk.edit', $product->id) }}"
-                                       class="btn-edit">
-                                        <i class="bi bi-pencil-square"></i>
-                                        Edit
-                                    </a>
+                                            <a href="{{ route('admin.produk.create') }}"
+                                               class="add-product-button empty-add-button">
+                                                <i class="bi bi-plus-lg"></i>
+                                                Tambah Produk
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
 
-                                    <form action="{{ route('admin.produk.destroy', $product->id) }}"
-                                          method="POST"
-                                          onsubmit="return confirm('Yakin ingin menonaktifkan produk ini?')">
+                            @endforelse
 
-                                        @csrf
-                                        @method('DELETE')
+                        </tbody>
 
-                                        <button type="submit" class="btn-delete">
-                                            <i class="bi bi-slash-circle"></i>
-                                            Nonaktifkan
-                                        </button>
-                                    </form>
+                    </table>
 
-                                </div>
-                            </td>
+                </div>
 
-                        </tr>
+                {{-- PAGINATION --}}
+                @if ($products->hasPages())
 
-                    @empty
+                    <div class="product-pagination">
 
-                        <tr>
-                            <td colspan="8">
-                                <div class="empty-state">
+                        <div class="pagination-info">
+                            Menampilkan
+                            <strong>{{ $products->firstItem() }}</strong>
+                            sampai
+                            <strong>{{ $products->lastItem() }}</strong>
+                            dari
+                            <strong>{{ $products->total() }}</strong>
+                            produk
+                        </div>
 
-                                    <div class="empty-illustration">🥟</div>
+                        <div>
+                            {{ $products->links() }}
+                        </div>
 
-                                    <h5>Belum Ada Produk</h5>
+                    </div>
 
-                                    <p>
-                                        Kamu belum menambahkan produk dimsum.
-                                        Mulai tambahkan produk pertama sekarang.
-                                    </p>
+                @endif
 
-                                    <a href="{{ route('admin.produk.create') }}"
-                                       class="btn-add-product">
-                                        <i class="bi bi-plus-lg"></i>
-                                        Tambah Produk
-                                    </a>
+            </section>
 
-                                </div>
-                            </td>
-                        </tr>
+            {{-- FOOTER --}}
+            <footer class="dashboard-footer">
 
-                    @endforelse
+                <span>
+                    © {{ date('Y') }} Ranatavan Dimsum
+                </span>
 
-                </tbody>
-            </table>
+                <span>
+                    Made with <i class="bi bi-heart-fill"></i>
+                    for delicious moments
+                </span>
+
+            </footer>
+
         </div>
 
-        {{-- PAGINATION --}}
-        @if($products->hasPages())
-            <div class="pagination-wrapper">
-                {{ $products->links() }}
-            </div>
-        @endif
-
-    </div>
-
-    {{-- FOOTER --}}
-    <div class="product-footer">
-        <span class="footer-logo">
-            <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
-        </span>
-        <span>Ranatavan Dimsum</span>
-        <span class="footer-divider">·</span>
-        <span>Manajemen Produk</span>
-    </div>
+    </main>
 
 </div>
 
@@ -414,475 +568,700 @@
 <style>
 
 /* =====================================
-   PRODUCT PAGE - MODERN ORANGE & WHITE
+   PRODUCT DASHBOARD
+   Mengikuti desain Data Kategori
 ===================================== */
 
-.product-page {
+.product-dashboard {
+    --orange: #f07828;
+    --orange-dark: #d95d16;
+    --orange-light: #ff9d52;
+    --peach: #fff1e5;
+    --brown: #713d25;
+    --text: #38271f;
+    --muted: #9b8980;
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
     min-height: 100vh;
-    background: #fffaf6;
-    padding: 30px;
+    display: flex;
+    background: #fff9f4;
+    color: var(--text);
+    font-family: 'DM Sans', Arial, sans-serif;
 }
 
-/* HEADER */
+/* SIDEBAR */
 
-.product-header {
+.product-dashboard .admin-sidebar {
+    width: 258px;
+    min-width: 258px;
+    background: #fff;
+    border-right: 1px solid #f4e5d9;
+    padding: 27px 17px 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+.product-dashboard .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 9px 30px;
+}
+
+.product-dashboard .brand-icon {
+    width: 47px;
+    height: 47px;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+    border: 1.5px solid #fce3d2;
+    box-shadow: 0 3px 10px rgba(240, 120, 40, .06);
+    font-size: 26px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.product-dashboard .brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.product-dashboard .sidebar-brand h5 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 19px;
+    margin: 0;
+    color: var(--brown);
+}
+
+.product-dashboard .sidebar-brand span {
+    display: block;
+    color: #b58b70;
+    font-size: 9px;
+    letter-spacing: 1.4px;
+    margin-top: 3px;
+    font-weight: 800;
+}
+
+.product-dashboard .sidebar-label {
+    padding: 0 11px;
+    color: #b5a49a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.product-dashboard .sidebar-menu {
     position: relative;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 25px;
-    padding: 28px 30px;
-    margin-bottom: 25px;
-    background: linear-gradient(115deg, #ffffff 55%, #fff0e3);
-    border: 1px solid #f7e4d4;
-    border-radius: 20px;
-    overflow: hidden;
-    box-shadow: 0 5px 20px rgba(112, 69, 44, .04);
+    flex-direction: column;
+    gap: 6px;
 }
 
-.product-header::after {
-    content: "";
+.product-dashboard .sidebar-hover-pill {
     position: absolute;
-    right: 225px;
-    bottom: -24px;
-    width: 112px;
-    height: 112px;
-    background: url("{{ asset('images/logo/logo.jpeg') }}") center / contain no-repeat;
-    border-radius: 50%;
-    opacity: .12;
-    transform: rotate(-12deg);
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 45px;
+    border-radius: 10px;
+    background: #ffe8d6 !important;
+    border: 1.5px solid #ff9d52 !important;
+    box-shadow: 0 6px 16px rgba(240, 120, 40, 0.16) !important;
     pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    will-change: transform, width, height, opacity;
+    transition:
+        transform 0.32s var(--ease-smooth),
+        width 0.26s var(--ease-smooth),
+        height 0.26s var(--ease-smooth),
+        opacity 0.2s ease;
 }
 
-.header-content {
+.product-dashboard .sidebar-link {
+    position: relative;
+    z-index: 1;
+    min-height: 45px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #79665a;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: .2s ease;
+}
+
+.product-dashboard .sidebar-link i,
+.product-dashboard .sidebar-link span {
     position: relative;
     z-index: 1;
 }
 
-.header-label {
+.product-dashboard .sidebar-link i {
+    font-size: 17px;
+    width: 20px;
+    text-align: center;
+}
+
+.product-dashboard .sidebar-link:hover,
+.product-dashboard .sidebar-link.is-hovered {
+    color: var(--orange-dark);
+}
+
+.product-dashboard .sidebar-link.active {
+    background: linear-gradient(110deg, #f07828, #ff9d52);
+    color: white;
+    box-shadow: 0 6px 14px rgba(240,120,40,.22);
+}
+
+.product-dashboard .sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid #f1e7df;
+}
+
+.product-dashboard .sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 5px 16px;
+}
+
+.product-dashboard .profile-avatar,
+.product-dashboard .topbar-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #ffead8;
+    color: var(--orange-dark);
+    font-weight: 800;
+}
+
+.product-dashboard .profile-info strong,
+.product-dashboard .topbar-user strong {
+    display: block;
+    font-size: 12px;
+    color: var(--brown);
+}
+
+.product-dashboard .profile-info span,
+.product-dashboard .topbar-user span {
+    display: block;
+    color: #a08f82;
+    font-size: 10px;
+    margin-top: 3px;
+}
+
+.product-dashboard .logout-button {
+    width: 100%;
+    border: 1px solid #f5dfd0;
+    border-radius: 9px;
+    padding: 10px;
+    background: white;
+    color: #bd6340;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    transition: .2s;
+    cursor: pointer;
+}
+
+.product-dashboard .logout-button i {
+    margin-right: 8px;
+}
+
+.product-dashboard .logout-button:hover {
+    background: #fff1e5;
+    border-color: #f3b18a;
+    color: #b94723;
+}
+
+/* MAIN AND TOPBAR */
+
+.product-dashboard .admin-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.product-dashboard .admin-topbar {
+    min-height: 83px;
+    background: white;
+    border-bottom: 1px solid #f4e5d9;
+    padding: 15px 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.product-dashboard .topbar-caption {
+    font-size: 9px;
+    letter-spacing: 1.4px;
+    color: #bd9278;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+.product-dashboard .admin-topbar h5 {
+    margin: 0;
+    color: var(--brown);
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.product-dashboard .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.product-dashboard .topbar-date {
+    color: #8e7e72;
+    font-size: 12px;
+}
+
+.product-dashboard .topbar-date i {
+    margin-right: 6px;
+    color: var(--orange);
+}
+
+.product-dashboard .topbar-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-left: 20px;
+    border-left: 1px solid #f1e7df;
+}
+
+.product-dashboard .topbar-avatar {
+    width: 36px;
+    height: 36px;
+}
+
+/* CONTENT */
+
+.product-dashboard .dashboard-content {
+    padding: 30px 36px;
+    max-width: 1600px;
+    margin: auto;
+}
+
+/* PRODUCT BANNER */
+
+.product-banner {
+    position: relative;
+    overflow: hidden;
+    min-height: 174px;
+    border-radius: 19px;
+    padding: 28px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    background: linear-gradient(110deg, #fff 45%, #fff0e3);
+    border: 1px solid #f3e4d8;
+    box-shadow: 0 8px 20px rgba(120,65,30,.035);
+}
+
+.product-banner-content {
+    position: relative;
+    z-index: 2;
+}
+
+.product-tag {
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    color: #ed7628;
-    font-size: 10px;
+    color: var(--orange);
+    font-size: 9px;
     font-weight: 800;
-    letter-spacing: 2px;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
 }
 
-.product-header h2 {
-    color: #713d25;
+.product-banner h1 {
+    color: var(--brown);
     font-size: 28px;
     font-weight: 800;
-    margin: 9px 0 7px;
+    margin: 0 0 8px;
 }
 
-.product-header p {
-    color: #9b887b;
-    font-size: 13px;
+.product-banner p {
+    color: #9a8b80;
+    font-size: 12px;
     margin: 0;
 }
 
-.header-actions {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    position: relative;
-    z-index: 2;
-    flex-shrink: 0;
+.product-banner-decoration {
+    position: absolute;
+    right: 34%;
+    top: 50%;
+    transform: translateY(-50%) rotate(-15deg);
+    font-size: 95px;
+    opacity: .07;
 }
 
-.btn-dashboard,
-.btn-add-product {
+.add-product-button {
+    position: relative;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    gap: 9px;
+    padding: 13px 19px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(110deg, #f07828, #ff9d52);
+    color: white;
+    font-size: 11px;
+    font-weight: 800;
     text-decoration: none;
-    border-radius: 11px;
-    padding: 12px 17px;
-    font-size: 12px;
-    font-weight: 700;
-    transition: .25s ease;
+    box-shadow: 0 6px 14px rgba(240,120,40,.18);
+    transition: .2s;
     white-space: nowrap;
 }
 
-.btn-dashboard {
-    background: #ffffff;
-    color: #75472e;
-    border: 1px solid #ead8ca;
-}
-
-.btn-dashboard:hover {
-    background: #fff0e4;
-    color: #d95d16;
-    border-color: #f5bd91;
+.add-product-button:hover {
+    background: linear-gradient(110deg, #d95d16, #f07828);
+    color: white;
     transform: translateY(-2px);
-}
-
-.btn-add-product {
-    background: linear-gradient(135deg, #f07828, #e85f18);
-    color: #ffffff;
-    border: 1px solid #e96820;
-    box-shadow: 0 5px 13px rgba(240, 120, 40, .18);
-}
-
-.btn-add-product:hover {
-    background: linear-gradient(135deg, #e96820, #d95112);
-    color: #ffffff;
-    transform: translateY(-2px);
-    box-shadow: 0 7px 16px rgba(240, 120, 40, .28);
+    box-shadow: 0 9px 18px rgba(240,120,40,.24);
 }
 
 /* ALERT */
 
-.custom-alert {
-    border-radius: 12px;
-    font-size: 13px;
-    margin-bottom: 22px;
-    border: none;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, .035);
-}
-
-/* SUMMARY */
-
-.summary-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 18px;
-    margin-bottom: 25px;
-}
-
-.summary-card {
-    position: relative;
+.product-alert {
+    margin-top: 18px;
+    border-radius: 10px;
     display: flex;
-    align-items: center;
-    gap: 15px;
-    min-height: 118px;
-    padding: 21px 22px;
-    background: #ffffff;
-    border: 1px solid #f2e6dc;
-    border-radius: 18px;
-    overflow: hidden;
-    box-shadow: 0 4px 16px rgba(112, 69, 44, .045);
-    transition: .25s ease;
-}
-
-.summary-card.card-orange {
-    background: linear-gradient(135deg, #ffffff 55%, #fff4eb 100%);
-    border-color: #f6dec9;
-}
-
-.summary-card.card-peach {
-    background: linear-gradient(135deg, #ffffff 55%, #fff6ec 100%);
-    border-color: #f6e2cb;
-}
-
-.summary-card.card-green {
-    background: linear-gradient(135deg, #ffffff 55%, #eff8ee 100%);
-    border-color: #d8ead7;
-}
-
-.summary-card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 10px 24px rgba(112, 69, 44, .09);
-}
-
-.summary-card.card-orange:hover {
-    border-color: #f0a775;
-}
-
-.summary-card.card-peach:hover {
-    border-color: #e8b37a;
-}
-
-.summary-card.card-green:hover {
-    border-color: #9ec89b;
-}
-
-.summary-icon {
-    width: 52px;
-    height: 52px;
-    min-width: 52px;
-    display: grid;
-    place-items: center;
-    border-radius: 15px;
-    font-size: 22px;
-    transition: transform .25s ease;
-}
-
-.summary-card:hover .summary-icon {
-    transform: scale(1.06);
-}
-
-.summary-icon.orange {
-    color: #ed7628;
-    background: #fff0e3;
-    box-shadow: inset 0 0 0 1px rgba(237, 118, 40, .14);
-}
-
-.summary-icon.peach {
-    color: #d77c37;
-    background: #fff4e6;
-    box-shadow: inset 0 0 0 1px rgba(215, 124, 55, .14);
-}
-
-.summary-icon.green {
-    color: #4f7e55;
-    background: #e6f3e5;
-    box-shadow: inset 0 0 0 1px rgba(79, 126, 85, .14);
-}
-
-.summary-info {
-    position: relative;
-    z-index: 1;
-}
-
-.summary-info .summary-title {
-    display: block;
-    color: #968579;
+    align-items: flex-start;
+    gap: 10px;
     font-size: 12px;
-    font-weight: 700;
 }
 
-.summary-info h3 {
-    color: #713d25;
-    font-size: 27px;
+.product-alert > i {
+    margin-top: 2px;
+}
+
+/* SECTION HEADING */
+
+.product-dashboard .section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    margin: 31px 0 17px;
+}
+
+.product-dashboard .section-eyebrow {
+    display: block;
+    color: var(--orange);
+    font-size: 9px;
     font-weight: 800;
-    margin: 3px 0;
-    line-height: 1.15;
+    letter-spacing: 1.5px;
+    margin-bottom: 5px;
 }
 
-.summary-info small {
-    color: #b1a398;
+.product-dashboard .section-heading h4 {
+    color: var(--brown);
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0 0 5px;
+}
+
+.product-dashboard .section-heading p {
+    color: #9a8b80;
+    font-size: 11px;
+    margin: 0;
+}
+
+.product-dashboard .overview-date {
+    color: #a18c7d;
+    background: white;
+    border: 1px solid #f2e4d9;
+    padding: 8px 12px;
+    border-radius: 8px;
     font-size: 10px;
 }
 
-.summary-decoration {
-    position: absolute;
-    right: 14px;
-    bottom: 8px;
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
+.product-dashboard .overview-date i {
+    color: var(--orange);
+    margin-right: 5px;
+}
+
+/* STATISTICS */
+
+.product-dashboard .stats-grid {
     display: grid;
-    place-items: center;
-    font-size: 24px;
-    opacity: .24;
-    transform: rotate(-8deg);
-    transition: .25s ease;
-    pointer-events: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
 }
 
-.summary-card.card-orange .summary-decoration {
-    color: #ed7628;
-    background: rgba(237, 118, 40, .09);
-}
-
-.summary-card.card-peach .summary-decoration {
-    color: #d77c37;
-    background: rgba(215, 124, 55, .09);
-}
-
-.summary-card.card-green .summary-decoration {
-    color: #4f7e55;
-    background: rgba(79, 126, 85, .1);
-}
-
-.summary-card:hover .summary-decoration {
-    opacity: .38;
-    transform: rotate(0deg) scale(1.06);
-}
-
-/* TABLE CARD */
-
-.product-table-card {
-    background: #ffffff;
-    border: 1px solid #f0e4da;
-    border-radius: 18px;
+.product-dashboard .stat-card {
+    position: relative;
     overflow: hidden;
-    box-shadow: 0 5px 20px rgba(112, 69, 44, .045);
+    background: white;
+    border: 1px solid #f3e6dc;
+    border-radius: 14px;
+    padding: 19px;
+    min-width: 0;
+    transition: .2s;
 }
 
-.table-card-header {
+.product-dashboard .stat-card::after {
+    content: '';
+    position: absolute;
+    width: 75px;
+    height: 75px;
+    border-radius: 50%;
+    background: #fff5ed;
+    right: -25px;
+    bottom: -35px;
+}
+
+.product-dashboard .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 22px rgba(120,65,30,.08);
+    border-color: #f3c6a8;
+}
+
+.product-dashboard .stat-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 15px;
-    padding: 22px 25px;
-    border-bottom: 1px solid #f3ebe5;
 }
 
-.table-heading {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.table-heading-icon {
+.product-dashboard .stat-icon {
     width: 42px;
     height: 42px;
     display: grid;
     place-items: center;
     border-radius: 12px;
-    background: #fff0e3;
-    color: #ed7628;
     font-size: 19px;
 }
 
-.table-card-header h5 {
-    color: #713d25;
-    font-size: 16px;
+.product-dashboard .stat-label {
+    color: #b1a397;
+    font-size: 9px;
     font-weight: 800;
-    margin: 0 0 5px;
+    letter-spacing: 1px;
 }
 
-.table-card-header p {
-    color: #a09287;
+.product-dashboard .icon-orange {
+    background: #ffeadb;
+    color: #e96d22;
+}
+
+.product-dashboard .icon-peach {
+    background: #fff1e5;
+    color: #d78b53;
+}
+
+.product-dashboard .icon-green {
+    background: #e9f5ed;
+    color: #438b60;
+}
+
+.product-dashboard .stat-card h2 {
+    color: var(--brown);
+    font-size: 27px;
+    font-weight: 800;
+    margin: 15px 0 4px;
+}
+
+.product-dashboard .stat-card p {
+    color: #9a8b80;
     font-size: 11px;
-    margin: 0;
+    margin: 0 0 17px;
 }
 
-.product-count {
+.product-dashboard .stat-card a {
+    position: relative;
+    z-index: 2;
+    color: var(--orange);
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 700;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
-    padding: 9px 14px;
-    border-radius: 20px;
+    gap: 5px;
+}
+
+.product-dashboard .stat-card a:hover {
+    color: var(--orange-dark);
+}
+
+/* PRODUCT TABLE CARD */
+
+.product-table-card {
+    margin-top: 28px;
+    background: white;
+    border: 1px solid #f2e4d9;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(120,65,30,.035);
+}
+
+.table-card-heading {
+    padding: 20px 23px;
+    border-bottom: 1px solid #f4eae2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.table-heading-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
     background: #fff0e3;
-    color: #df6b20;
-    font-size: 11px;
+    color: var(--orange);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.table-card-heading h5 {
+    margin: 0 0 3px;
+    color: var(--brown);
+    font-size: 15px;
     font-weight: 800;
-    white-space: nowrap;
+}
+
+.table-card-heading p {
+    margin: 0;
+    color: #9a8b80;
+    font-size: 11px;
+}
+
+.product-count-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff5ec;
+    color: #a96837;
+    border: 1px solid #f3dfd0;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 /* TABLE */
 
 .product-table {
-    margin-bottom: 0;
-    min-width: 1050px;
+    min-width: 900px;
 }
 
 .product-table thead th {
-    padding: 16px 13px;
     background: linear-gradient(110deg, #f07828, #ed6820);
     color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    padding: 14px 13px;
     border: none;
-    font-size: 11px;
-    font-weight: 700;
     white-space: nowrap;
 }
 
 .product-table tbody td {
-    padding: 16px 13px;
-    border-bottom: 1px solid #f4eee8;
-    color: #6f5748;
+    padding: 14px 13px;
+    border-color: #f4ece5;
     font-size: 12px;
-    vertical-align: middle;
-}
-
-.product-table tbody tr {
-    transition: background .2s ease;
+    color: #5c4738;
 }
 
 .product-table tbody tr:hover {
     background: #fffaf6;
 }
 
-.product-table tbody tr:last-child td {
-    border-bottom: none;
-}
-
-.number-column {
-    color: #ad9b8d !important;
+.number-badge {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: #fff3e8;
+    color: var(--brown);
     font-weight: 700;
+    font-size: 11px;
 }
-
-/* PRODUCT IMAGE */
 
 .product-name {
     display: flex;
     align-items: center;
     gap: 11px;
-    min-width: 190px;
 }
 
 .product-image-wrapper {
-    width: 58px;
-    height: 58px;
-    min-width: 58px;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff2e6;
+    border: 1px solid #f3e0d0;
+    flex-shrink: 0;
     display: grid;
     place-items: center;
-    overflow: hidden;
-    background: #fff0e3;
-    border: 1px solid #fbe2d0;
-    border-radius: 13px;
 }
 
 .product-image {
-    display: block;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform .3s ease;
-}
-
-.product-image-wrapper:hover .product-image {
-    transform: scale(1.1);
+    display: block;
 }
 
 .product-image-fallback {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    place-items: center;
-    background: #fff0e3;
-    font-size: 27px;
+    font-size: 20px;
 }
 
 .product-detail strong {
     display: block;
-    color: #713d25;
-    font-size: 12px;
-    font-weight: 800;
+    color: var(--brown);
+    font-size: 13px;
+    font-weight: 700;
 }
 
 .product-detail small {
     display: block;
-    max-width: 180px;
-    margin-top: 4px;
-    color: #a9998d;
-    font-size: 10px;
-    line-height: 1.5;
+    color: #9b8980;
+    font-size: 11px;
 }
-
-/* CATEGORY AND VARIANT */
 
 .category-label {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 7px 10px;
-    border-radius: 8px;
     background: #fff0e3;
-    color: #d96b25;
-    font-size: 10px;
-    font-weight: 800;
-    white-space: nowrap;
+    color: #b86227;
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 700;
 }
 
 .variant-text {
-    color: #765642;
-    font-size: 11px;
     font-weight: 600;
+    color: #6f5747;
 }
-
-/* SIZE AND PRICE */
 
 .size-info {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
-    margin-bottom: 9px;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 4px;
 }
 
 .size-info:last-child {
@@ -890,321 +1269,241 @@
 }
 
 .size-info span {
-    color: #a08d7e;
+    background: #f6ede4;
+    color: #6f472d;
+    padding: 2px 7px;
+    border-radius: 5px;
     font-size: 10px;
+    font-weight: 700;
 }
 
 .size-info strong {
-    color: #e56c21;
-    font-size: 12px;
-    font-weight: 800;
+    color: var(--brown);
+    font-size: 11px;
 }
-
-/* STOCK */
 
 .stock-info {
     display: flex;
     align-items: center;
     gap: 5px;
-    color: #713d25;
-    font-size: 12px;
-    font-weight: 800;
-    margin-bottom: 9px;
+    margin-bottom: 4px;
+    color: #5c4738;
+    font-weight: 600;
 }
 
 .stock-info:last-child {
     margin-bottom: 0;
 }
 
-.stock-info i {
-    color: #e98742;
-}
-
 .stock-info small {
-    color: #a9998d;
-    font-size: 9px;
-    font-weight: 400;
-}
-
-.empty-text {
-    color: #ad9e93;
+    color: #9b8980;
     font-size: 10px;
 }
 
-/* STATUS */
+.empty-text {
+    color: #b5a49a;
+    font-size: 11px;
+}
 
 .status-badge {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 7px 10px;
+    padding: 5px 10px;
     border-radius: 20px;
     font-size: 10px;
-    font-weight: 800;
+    font-weight: 700;
     white-space: nowrap;
 }
 
 .status-badge.available {
-    color: #43804b;
-    background: #eaf5e9;
+    background: #e8f7ed;
+    color: #269653;
 }
 
 .status-badge.unavailable {
-    color: #a36a45;
-    background: #fff0e5;
+    background: #fcebea;
+    color: #bd554c;
 }
 
-/* ACTION */
+/* ACTION BUTTONS */
 
 .action-buttons {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 7px;
-}
-
-.btn-edit,
-.btn-delete {
-    display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    border: none;
+}
+
+.action-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
     border-radius: 8px;
-    padding: 8px 11px;
-    font-size: 10px;
-    font-weight: 800;
+    font-size: 11px;
+    font-weight: 700;
     text-decoration: none;
     cursor: pointer;
     transition: .2s ease;
     white-space: nowrap;
 }
 
-.btn-edit {
-    color: #d66b22;
-    background: #fff0e3;
+.edit-button {
+    background: #fff6ed;
+    color: #8a5734;
+    border: 1px solid #e8d3c0;
 }
 
-.btn-edit:hover {
-    color: #ffffff;
+.edit-button:hover {
     background: #ed7628;
-    transform: translateY(-1px);
-}
-
-.btn-delete {
-    color: #b95345;
-    background: #fff0ed;
-}
-
-.btn-delete:hover {
     color: #ffffff;
-    background: #d65b4c;
-    transform: translateY(-1px);
+    border-color: #ed7628;
+}
+
+.delete-button {
+    background: #fcebea;
+    color: #bd554c;
+    border: 1px solid #f5cbc7;
+}
+
+.delete-button:hover {
+    background: #c9453a;
+    color: #ffffff;
+    border-color: #c9453a;
 }
 
 /* EMPTY STATE */
 
 .empty-state {
-    padding: 60px 20px;
+    padding: 45px 20px;
     text-align: center;
 }
 
-.empty-illustration {
-    width: 90px;
-    height: 90px;
-    display: grid;
-    place-items: center;
-    margin: 0 auto 17px;
-    border-radius: 50%;
-    background: #fff0e3;
-    font-size: 47px;
+.empty-state i {
+    font-size: 38px;
+    color: #d6b69d;
+    display: block;
+    margin-bottom: 10px;
 }
 
-.empty-state h5 {
-    color: #713d25;
-    font-size: 17px;
+.empty-state h6 {
+    color: var(--brown);
     font-weight: 800;
-    margin-bottom: 8px;
+    margin-bottom: 5px;
 }
 
 .empty-state p {
-    max-width: 350px;
-    margin: 0 auto 20px;
-    color: #a09287;
+    color: #9b8980;
     font-size: 12px;
-    line-height: 1.7;
+    max-width: 420px;
+    margin: 0 auto 16px;
 }
 
-.empty-state .btn-add-product {
+.empty-add-button {
     display: inline-flex;
 }
 
 /* PAGINATION */
 
-.pagination-wrapper {
-    padding: 20px 25px;
-    border-top: 1px solid #f3ebe5;
+.product-pagination {
+    padding: 16px 23px;
+    border-top: 1px solid #f4ece5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
 }
 
-.pagination {
-    margin-bottom: 0;
-    gap: 4px;
-}
-
-.pagination .page-link {
-    color: #d96b25;
-    border-color: #f0e3d9;
-    border-radius: 7px;
-    font-size: 12px;
-}
-
-.pagination .page-link:hover {
-    color: #ffffff;
-    background: #f07828;
-    border-color: #f07828;
-}
-
-.pagination .active .page-link {
-    color: #ffffff;
-    background: #f07828;
-    border-color: #f07828;
+.pagination-info {
+    font-size: 11px;
+    color: #998477;
 }
 
 /* FOOTER */
 
-.product-footer {
+.product-dashboard .dashboard-footer {
     display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 7px;
-    padding: 27px 0 5px;
-    color: #a9998d;
-    font-size: 11px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 23px 0 5px;
+    margin-top: 25px;
+    border-top: 1px solid #f0e3d9;
+    color: #a39488;
+    font-size: 10px;
 }
 
-.footer-logo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    overflow: hidden;
-    background: #fff0e3;
-    border: 1px solid #f6d5bc;
-    flex-shrink: 0;
-}
-
-.footer-logo img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.footer-divider {
-    color: #ed7628;
-    font-weight: 800;
+.product-dashboard .dashboard-footer i {
+    color: #ed7542;
+    font-size: 9px;
 }
 
 /* RESPONSIVE */
 
-@media (max-width: 992px) {
-    .product-page {
-        padding: 22px;
+@media(max-width: 992px) {
+    .product-dashboard .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media(max-width: 850px) {
+    .product-dashboard .admin-sidebar {
+        width: 215px;
+        min-width: 215px;
     }
 
-    .product-header {
-        align-items: flex-start;
+    .product-dashboard .dashboard-content {
+        padding: 24px 20px;
     }
 
-    .header-actions {
-        flex-wrap: wrap;
+    .product-dashboard .admin-topbar {
+        padding: 15px 20px;
     }
 
-    .summary-grid {
-        gap: 12px;
-    }
-
-    .summary-card {
-        padding: 16px;
-    }
-
-    .summary-decoration {
+    .product-dashboard .topbar-date {
         display: none;
     }
 }
 
-@media (max-width: 768px) {
-    .product-page {
-        padding: 18px 13px;
+@media(max-width: 600px) {
+    .product-dashboard {
+        display: block;
     }
 
-    .product-header {
+    .product-dashboard .admin-sidebar {
+        width: 100%;
+        min-width: 0;
+        padding: 15px;
+    }
+
+    .product-dashboard .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .product-dashboard .dashboard-content {
+        padding: 17px 12px;
+    }
+
+    .product-banner {
+        padding: 21px;
         flex-direction: column;
         align-items: flex-start;
-        padding: 23px 20px;
     }
 
-    .product-header h2 {
+    .product-banner h1 {
         font-size: 23px;
     }
 
-    .product-header::after {
-        right: 15px;
-        width: 82px;
-        height: 82px;
-    }
-
-    .header-actions {
-        width: 100%;
-    }
-
-    .header-actions a {
-        flex: 1;
-    }
-
-    .summary-grid {
+    .product-dashboard .stats-grid {
         grid-template-columns: 1fr;
     }
 
-    .summary-card {
-        min-height: 95px;
-    }
-
-    .summary-decoration {
-        display: grid;
-    }
-
-    .table-card-header {
-        padding: 17px;
+    .product-dashboard .section-heading {
+        flex-direction: column;
         align-items: flex-start;
-    }
-
-    .product-count {
-        font-size: 10px;
-        padding: 8px 10px;
-    }
-
-    .pagination-wrapper {
-        padding: 16px;
-        overflow-x: auto;
-    }
-}
-
-@media (max-width: 420px) {
-    .header-actions {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .table-card-header {
-        flex-direction: column;
-    }
-
-    .product-footer {
-        flex-wrap: wrap;
-        font-size: 10px;
+        gap: 8px;
     }
 }
 

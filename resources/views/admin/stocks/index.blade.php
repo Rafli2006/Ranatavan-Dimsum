@@ -1,445 +1,862 @@
-
 @extends('layouts.master')
 
 @section('title', 'Manajemen Stok')
 
 @section('content')
 
-<div class="stock-page">
+@php
+    $logoUrl = asset('images/logo/logo.jpeg');
+@endphp
 
-    {{-- HEADER --}}
-    <div class="stock-header">
-        <div>
-            <span class="header-label">
-                <i class="bi bi-boxes"></i>
-                MANAJEMEN PERSEDIAAN
-            </span>
+<div class="admin-dashboard stock-dashboard">
 
-            <h2>Manajemen Stok</h2>
-            <p>Pantau dan kelola persediaan produk Ranatavan Dimsum.</p>
+    {{-- SIDEBAR --}}
+    <aside class="admin-sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                @if (file_exists(public_path('images/logo/logo.jpeg')))
+                    <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
+                @else
+                    🥟
+                @endif
+            </div>
+            <div>
+                <h5>Ranatavan</h5>
+                <span>DIMSUM MANAGEMENT</span>
+            </div>
         </div>
 
-        <a href="{{ route('admin.dashboard') }}" class="btn-dashboard">
-            <i class="bi bi-arrow-left"></i> Dashboard
-        </a>
-    </div>
+        <div class="sidebar-label">MENU UTAMA</div>
 
-    {{-- ALERT --}}
-    @if(session('success'))
-        <div class="alert alert-success">
-            <i class="bi bi-check-circle-fill me-2"></i>
-            {{ session('success') }}
-        </div>
-    @endif
+        <nav class="sidebar-menu">
+            <div class="sidebar-hover-pill" aria-hidden="true"></div>
 
-    @if($errors->any())
-        <div class="alert alert-danger">
-            <strong><i class="bi bi-exclamation-circle me-2"></i> Perhatian</strong>
-            <ul class="mb-0 mt-2">
-                @foreach($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+            <a href="{{ route('admin.dashboard') }}" class="sidebar-link">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Dashboard</span>
+            </a>
 
-    {{-- RINGKASAN --}}
-    <div class="stock-summary">
+            <a href="{{ route('admin.kasir.index') }}" class="sidebar-link">
+                <i class="bi bi-people"></i>
+                <span>Data Kasir</span>
+            </a>
 
-        <div class="summary-card">
-            <div class="summary-icon orange">
+            <a href="{{ route('admin.kategori.index') }}" class="sidebar-link">
+                <i class="bi bi-tags"></i>
+                <span>Data Kategori</span>
+            </a>
+
+            <a href="{{ route('admin.varian.index') }}" class="sidebar-link">
+                <i class="bi bi-grid"></i>
+                <span>Data Varian</span>
+            </a>
+
+            <a href="{{ route('admin.produk.index') }}" class="sidebar-link">
                 <i class="bi bi-box-seam"></i>
-            </div>
-            <div class="summary-info">
-                <span>Total Persediaan</span>
-                <h3>{{ number_format($totalStock) }}</h3>
-                <small>Unit seluruh ukuran aktif</small>
-            </div>
-            <div class="summary-decoration">📦</div>
-        </div>
+                <span>Data Produk</span>
+            </a>
 
-        <div class="summary-card">
-            <div class="summary-icon peach">
-                <i class="bi bi-exclamation-triangle"></i>
-            </div>
-            <div class="summary-info">
-                <span>Stok Menipis</span>
-                <h3>{{ number_format($lowStock) }}</h3>
-                <small>Ukuran dengan stok maksimal 5</small>
-            </div>
-            <div class="summary-decoration">⚠️</div>
-        </div>
+        </nav>
 
-        <div class="summary-card">
-            <div class="summary-icon green">
-                <i class="bi bi-clock-history"></i>
-            </div>
-            <div class="summary-info">
-                <span>Total Riwayat</span>
-                <h3>{{ number_format($historyTotal) }}</h3>
-                <small>Seluruh perubahan stok</small>
-            </div>
-            <div class="summary-decoration">📋</div>
-        </div>
+        <div class="sidebar-label mt-4">LAINNYA</div>
 
-    </div>
+        <nav class="sidebar-menu">
+            <div class="sidebar-hover-pill" aria-hidden="true"></div>
 
-    {{-- DAFTAR PERSEDIAAN --}}
-    <div class="stock-card">
+            <a href="{{ route('admin.stok.index') }}" class="sidebar-link active">
+                <i class="bi bi-boxes"></i>
+                <span>Manajemen Stok</span>
+            </a>
 
-        <div class="card-heading">
-            <div class="heading-left">
-                <div class="heading-icon">
-                    <i class="bi bi-boxes"></i>
+            <a href="{{ route('admin.laporan.index') }}" class="sidebar-link">
+                <i class="bi bi-receipt"></i>
+                <span>Laporan Penjualan</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-profile">
+                <div class="profile-avatar">
+                    {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}
                 </div>
-                <div>
-                    <h5>Daftar Persediaan Produk</h5>
-                    <p>Informasi stok berdasarkan ukuran produk.</p>
+
+                <div class="profile-info">
+                    <strong>{{ Auth::user()->name ?? 'Administrator' }}</strong>
+                    <span>Administrator</span>
                 </div>
             </div>
 
-            <span class="product-count">
-                <i class="bi bi-box"></i>
-                {{ $products->sum(fn($product) => $product->sizes->count()) }} Ukuran Produk
-            </span>
-        </div>
+            <form id="logout-form" action="{{ route('logout') }}" method="POST">
+                @csrf
 
-        <div class="table-responsive">
-            <table class="table stock-table align-middle">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>Nama Produk</th>
-                        <th>Ukuran</th>
-                        <th>Harga</th>
-                        <th>Stok</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @php $no = 1; @endphp
-
-                    @forelse($products as $product)
-                        @foreach($product->sizes as $size)
-                            <tr>
-                                <td>{{ $no++ }}</td>
-
-                                <td>
-                                    <div class="stock-product">
-                                        <div class="product-icon">🥟</div>
-                                        <strong>{{ $product->name }}</strong>
-                                    </div>
-                                </td>
-
-                                <td>
-                                    <span class="size-label">{{ $size->name }}</span>
-                                </td>
-
-                                <td>
-                                    Rp{{ number_format($size->price, 0, ',', '.') }}
-                                </td>
-
-                                <td>
-                                    <strong class="stock-number">
-                                        {{ number_format($size->stock) }}
-                                    </strong>
-                                    <small>unit</small>
-                                </td>
-
-                                <td>
-                                    @if($size->stock <= 0)
-                                        <span class="stock-status empty">
-                                            <i class="bi bi-x-circle-fill"></i> Habis
-                                        </span>
-                                    @elseif($size->stock <= 5)
-                                        <span class="stock-status low">
-                                            <i class="bi bi-exclamation-circle-fill"></i> Menipis
-                                        </span>
-                                    @else
-                                        <span class="stock-status available">
-                                            <i class="bi bi-check-circle-fill"></i> Tersedia
-                                        </span>
-                                    @endif
-                                </td>
-
-                                <td>
-                                    <button type="button" class="btn-stock"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#modalStok{{ $size->id }}">
-                                        <i class="bi bi-pencil-square"></i>
-                                        Kelola
-                                    </button>
-                                </td>
-                            </tr>
-                        @endforeach
-                    @empty
-                        <tr>
-                            <td colspan="7">
-                                <div class="empty-state">
-                                    <div>🥟</div>
-                                    <h5>Belum Ada Persediaan</h5>
-                                    <p>Produk belum memiliki ukuran aktif.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- RIWAYAT PERUBAHAN STOK --}}
-    <div class="stock-card history-card">
-
-        <div class="card-heading">
-            <div class="heading-left">
-                <div class="heading-icon">
-                    <i class="bi bi-clock-history"></i>
-                </div>
-                <div>
-                    <h5>Riwayat Perubahan Stok</h5>
-                    <p>Catatan aktivitas penambahan dan pengurangan stok.</p>
-                </div>
-            </div>
-
-            <span class="product-count">
-                <i class="bi bi-journal-text"></i>
-                {{ $histories->total() }} Riwayat
-            </span>
-        </div>
-
-        {{-- FILTER RIWAYAT --}}
-        <div class="history-filter">
-            <form action="{{ route('admin.stok.index') }}" method="GET">
-                <div class="filter-search">
-                    <label for="search">Cari Riwayat</label>
-                    <div class="search-input">
-                        <i class="bi bi-search"></i>
-                        <input type="text" id="search" name="search"
-                            value="{{ request('search') }}"
-                            placeholder="Cari produk, petugas, atau keterangan...">
-                    </div>
-                </div>
-
-                <div class="filter-date">
-                    <label for="tanggal_mulai">Tanggal Mulai</label>
-                    <input type="date" id="tanggal_mulai"
-                        name="tanggal_mulai"
-                        value="{{ request('tanggal_mulai') }}">
-                </div>
-
-                <div class="filter-date">
-                    <label for="tanggal_akhir">Tanggal Akhir</label>
-                    <input type="date" id="tanggal_akhir"
-                        name="tanggal_akhir"
-                        value="{{ request('tanggal_akhir') }}">
-                </div>
-
-                <div class="filter-actions">
-                    <button type="submit" class="btn-filter">
-                        <i class="bi bi-funnel"></i> Cari
-                    </button>
-
-                    <a href="{{ route('admin.stok.index') }}" class="btn-reset">
-                        <i class="bi bi-arrow-counterclockwise"></i> Reset
-                    </a>
-                </div>
+                <button type="submit" class="logout-button">
+                    <i class="bi bi-box-arrow-left"></i>
+                    Keluar
+                </button>
             </form>
+
         </div>
 
-        <div class="table-responsive">
-            <table class="table stock-table align-middle">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>Tanggal</th>
-                        <th>Produk</th>
-                        <th>Ukuran</th>
-                        <th>Jenis</th>
-                        <th>Jumlah</th>
-                        <th>Sebelum</th>
-                        <th>Sesudah</th>
-                        <th>Petugas</th>
-                    </tr>
-                </thead>
+    </aside>
 
-                <tbody>
-                    @forelse($histories as $history)
-                        <tr>
-                            <td>{{ $histories->firstItem() + $loop->index }}</td>
+    {{-- MAIN AREA --}}
+    <main class="admin-main">
 
-                            <td>
-                                <span class="date-text">
-                                    {{ $history->created_at->format('d/m/Y') }}
-                                </span>
-                                <small class="time-text">
-                                    {{ $history->created_at->format('H:i') }}
-                                </small>
-                            </td>
+        {{-- TOPBAR --}}
+        <header class="admin-topbar">
 
-                            <td>
-                                <strong class="history-product">
-                                    {{ $history->product->name ?? '-' }}
-                                </strong>
-                            </td>
-
-                            <td>
-                                <span class="size-label">
-                                    {{ $history->productSize->name ?? '-' }}
-                                </span>
-                            </td>
-
-                            <td>
-                                @if($history->type == 'masuk')
-                                    <span class="stock-status available">
-                                        <i class="bi bi-plus-circle-fill"></i> Masuk
-                                    </span>
-                                @else
-                                    <span class="stock-status empty">
-                                        <i class="bi bi-dash-circle-fill"></i> Keluar
-                                    </span>
-                                @endif
-                            </td>
-
-                            <td>
-                                <strong>{{ number_format($history->quantity) }}</strong>
-                            </td>
-
-                            <td>{{ number_format($history->stock_before) }}</td>
-                            <td>{{ number_format($history->stock_after) }}</td>
-                            <td>{{ $history->user->name ?? '-' }}</td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="9">
-                                <div class="empty-state">
-                                    <div>📋</div>
-                                    <h5>Riwayat Tidak Ditemukan</h5>
-                                    <p>Belum ada aktivitas stok yang sesuai dengan pencarian.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        {{-- PAGINATION --}}
-        @if($histories->hasPages())
-            <div class="pagination-wrapper">
-                <div class="pagination-info">
-                    Menampilkan {{ $histories->firstItem() }}–{{ $histories->lastItem() }}
-                    dari {{ $histories->total() }} riwayat
+            <div>
+                <div class="topbar-caption">
+                    RANATAVAN DIMSUM / ADMIN
                 </div>
 
-                {{ $histories->links() }}
+                <h5>Manajemen Stok</h5>
             </div>
-        @endif
 
-    </div>
+            <div class="topbar-right">
 
-    {{-- MODAL KELOLA STOK --}}
-    @foreach($products as $product)
-        @foreach($product->sizes as $size)
+                <div class="topbar-date">
+                    <i class="bi bi-calendar3"></i>
+                    {{ now()->translatedFormat('d F Y') }}
+                </div>
 
-            <div class="modal fade" id="modalStok{{ $size->id }}" tabindex="-1">
-                <div class="modal-dialog modal-dialog-centered">
-                    <div class="modal-content stock-modal">
+                <div class="topbar-user">
 
-                        <div class="modal-header">
-                            <div>
-                                <span class="header-label">PERSEDIAAN PRODUK</span>
-                                <h5 class="modal-title">Kelola Stok</h5>
+                    <div class="topbar-avatar">
+                        {{ strtoupper(substr(Auth::user()->name ?? 'A', 0, 1)) }}
+                    </div>
+
+                    <div>
+                        <strong>{{ Auth::user()->name ?? 'Administrator' }}</strong>
+                        <span>Administrator</span>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </header>
+
+        {{-- CONTENT --}}
+        <div class="dashboard-content stock-page">
+
+            {{-- HEADER --}}
+            <div class="stock-header">
+                <div>
+                    <span class="header-label">
+                        <i class="bi bi-boxes"></i>
+                        MANAJEMEN PERSEDIAAN
+                    </span>
+
+                    <h2>Manajemen Stok</h2>
+                    <p>Pantau dan kelola persediaan produk Ranatavan Dimsum.</p>
+                </div>
+
+                <a href="{{ route('admin.dashboard') }}" class="btn-dashboard">
+                    <i class="bi bi-arrow-left"></i> Dashboard
+                </a>
+            </div>
+
+            {{-- ALERT --}}
+            @if(session('success'))
+                <div class="alert alert-success">
+                    <i class="bi bi-check-circle-fill me-2"></i>
+                    {{ session('success') }}
+                </div>
+            @endif
+
+            @if($errors->any())
+                <div class="alert alert-danger">
+                    <strong><i class="bi bi-exclamation-circle me-2"></i> Perhatian</strong>
+                    <ul class="mb-0 mt-2">
+                        @foreach($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            {{-- RINGKASAN --}}
+            <div class="stock-summary">
+
+                <div class="summary-card">
+                    <div class="summary-icon orange">
+                        <i class="bi bi-box-seam"></i>
+                    </div>
+                    <div class="summary-info">
+                        <span>Total Persediaan</span>
+                        <h3>{{ number_format($totalStock) }}</h3>
+                        <small>Unit seluruh ukuran aktif</small>
+                    </div>
+                    <div class="summary-decoration">📦</div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon peach">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </div>
+                    <div class="summary-info">
+                        <span>Stok Menipis</span>
+                        <h3>{{ number_format($lowStock) }}</h3>
+                        <small>Ukuran dengan stok maksimal 5</small>
+                    </div>
+                    <div class="summary-decoration">⚠️</div>
+                </div>
+
+                <div class="summary-card">
+                    <div class="summary-icon green">
+                        <i class="bi bi-clock-history"></i>
+                    </div>
+                    <div class="summary-info">
+                        <span>Total Riwayat</span>
+                        <h3>{{ number_format($historyTotal) }}</h3>
+                        <small>Seluruh perubahan stok</small>
+                    </div>
+                    <div class="summary-decoration">📋</div>
+                </div>
+
+            </div>
+
+            {{-- DAFTAR PERSEDIAAN --}}
+            <div class="stock-card">
+
+                <div class="card-heading">
+                    <div class="heading-left">
+                        <div class="heading-icon">
+                            <i class="bi bi-boxes"></i>
+                        </div>
+                        <div>
+                            <h5>Daftar Persediaan Produk</h5>
+                            <p>Informasi stok berdasarkan ukuran produk.</p>
+                        </div>
+                    </div>
+
+                    <span class="product-count">
+                        <i class="bi bi-box"></i>
+                        {{ $products->sum(fn($product) => $product->sizes->count()) }} Ukuran Produk
+                    </span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table stock-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Nama Produk</th>
+                                <th>Ukuran</th>
+                                <th>Harga</th>
+                                <th>Stok</th>
+                                <th>Status</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @php $no = 1; @endphp
+
+                            @forelse($products as $product)
+                                @foreach($product->sizes as $size)
+                                    <tr>
+                                        <td>{{ $no++ }}</td>
+
+                                        <td>
+                                            <div class="stock-product">
+                                                <div class="product-icon">🥟</div>
+                                                <strong>{{ $product->name }}</strong>
+                                            </div>
+                                        </td>
+
+                                        <td>
+                                            <span class="size-label">{{ $size->name }}</span>
+                                        </td>
+
+                                        <td>
+                                            Rp{{ number_format($size->price, 0, ',', '.') }}
+                                        </td>
+
+                                        <td>
+                                            <strong class="stock-number">
+                                                {{ number_format($size->stock) }}
+                                            </strong>
+                                            <small>unit</small>
+                                        </td>
+
+                                        <td>
+                                            @if($size->stock <= 0)
+                                                <span class="stock-status empty">
+                                                    <i class="bi bi-x-circle-fill"></i> Habis
+                                                </span>
+                                            @elseif($size->stock <= 5)
+                                                <span class="stock-status low">
+                                                    <i class="bi bi-exclamation-circle-fill"></i> Menipis
+                                                </span>
+                                            @else
+                                                <span class="stock-status available">
+                                                    <i class="bi bi-check-circle-fill"></i> Tersedia
+                                                </span>
+                                            @endif
+                                        </td>
+
+                                        <td>
+                                            <button type="button" class="btn-stock"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalStok{{ $size->id }}">
+                                                <i class="bi bi-pencil-square"></i>
+                                                Kelola
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            @empty
+                                <tr>
+                                    <td colspan="7">
+                                        <div class="empty-state">
+                                            <div>🥟</div>
+                                            <h5>Belum Ada Persediaan</h5>
+                                            <p>Produk belum memiliki ukuran aktif.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- RIWAYAT PERUBAHAN STOK --}}
+            <div class="stock-card history-card">
+
+                <div class="card-heading">
+                    <div class="heading-left">
+                        <div class="heading-icon">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                        <div>
+                            <h5>Riwayat Perubahan Stok</h5>
+                            <p>Catatan aktivitas penambahan dan pengurangan stok.</p>
+                        </div>
+                    </div>
+
+                    <span class="product-count">
+                        <i class="bi bi-journal-text"></i>
+                        {{ $histories->total() }} Riwayat
+                    </span>
+                </div>
+
+                {{-- FILTER RIWAYAT --}}
+                <div class="history-filter">
+                    <form action="{{ route('admin.stok.index') }}" method="GET">
+                        <div class="filter-search">
+                            <label for="search">Cari Riwayat</label>
+                            <div class="search-input">
+                                <i class="bi bi-search"></i>
+                                <input type="text" id="search" name="search"
+                                    value="{{ request('search') }}"
+                                    placeholder="Cari produk, petugas, atau keterangan...">
                             </div>
-
-                            <button type="button" class="btn-close"
-                                data-bs-dismiss="modal"></button>
                         </div>
 
-                        <form action="{{ route('admin.stok.update') }}" method="POST">
-                            @csrf
+                        <div class="filter-date">
+                            <label for="tanggal_mulai">Tanggal Mulai</label>
+                            <input type="date" id="tanggal_mulai"
+                                name="tanggal_mulai"
+                                value="{{ request('tanggal_mulai') }}">
+                        </div>
 
-                            <div class="modal-body">
+                        <div class="filter-date">
+                            <label for="tanggal_akhir">Tanggal Akhir</label>
+                            <input type="date" id="tanggal_akhir"
+                                name="tanggal_akhir"
+                                value="{{ request('tanggal_akhir') }}">
+                        </div>
 
-                                <div class="modal-product-info">
-                                    <div class="modal-product-icon">🥟</div>
-                                    <div>
-                                        <strong>{{ $product->name }}</strong>
-                                        <small>{{ $size->name }}</small>
-                                    </div>
-                                </div>
+                        <div class="filter-actions">
+                            <button type="submit" class="btn-filter">
+                                <i class="bi bi-funnel"></i> Cari
+                            </button>
 
-                                <div class="current-stock">
-                                    <span>Stok Saat Ini</span>
-                                    <h3>{{ number_format($size->stock) }} unit</h3>
-                                </div>
-
-                                <input type="hidden" name="product_size_id"
-                                    value="{{ $size->id }}">
-
-                                <div class="mb-3">
-                                    <label class="form-label">Jenis Perubahan</label>
-                                    <select name="type" class="form-select" required>
-                                        <option value="masuk">Tambah Stok</option>
-                                        <option value="keluar">Kurangi Stok</option>
-                                    </select>
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label">Jumlah Stok</label>
-                                    <input type="number" name="quantity"
-                                        class="form-control" min="1" required
-                                        placeholder="Masukkan jumlah">
-                                </div>
-
-                                <div class="mb-3">
-                                    <label class="form-label">Keterangan</label>
-                                    <textarea name="description"
-                                        class="form-control" rows="3"
-                                        placeholder="Tuliskan keterangan perubahan stok"></textarea>
-                                </div>
-
-                            </div>
-
-                            <div class="modal-footer">
-                                <button type="button" class="btn-cancel"
-                                    data-bs-dismiss="modal">
-                                    Batal
-                                </button>
-
-                                <button type="submit" class="btn-save-stock">
-                                    <i class="bi bi-check-lg"></i>
-                                    Simpan Perubahan
-                                </button>
-                            </div>
-                        </form>
-
-                    </div>
+                            <a href="{{ route('admin.stok.index') }}" class="btn-reset">
+                                <i class="bi bi-arrow-counterclockwise"></i> Reset
+                            </a>
+                        </div>
+                    </form>
                 </div>
+
+                <div class="table-responsive">
+                    <table class="table stock-table align-middle">
+                        <thead>
+                            <tr>
+                                <th>No.</th>
+                                <th>Tanggal</th>
+                                <th>Produk</th>
+                                <th>Ukuran</th>
+                                <th>Jenis</th>
+                                <th>Jumlah</th>
+                                <th>Sebelum</th>
+                                <th>Sesudah</th>
+                                <th>Petugas</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @forelse($histories as $history)
+                                <tr>
+                                    <td>{{ $histories->firstItem() + $loop->index }}</td>
+
+                                    <td>
+                                        <span class="date-text">
+                                            {{ $history->created_at->format('d/m/Y') }}
+                                        </span>
+                                        <small class="time-text">
+                                            {{ $history->created_at->format('H:i') }}
+                                        </small>
+                                    </td>
+
+                                    <td>
+                                        <strong class="history-product">
+                                            {{ $history->product->name ?? '-' }}
+                                        </strong>
+                                    </td>
+
+                                    <td>
+                                        <span class="size-label">
+                                            {{ $history->productSize->name ?? '-' }}
+                                        </span>
+                                    </td>
+
+                                    <td>
+                                        @if($history->type == 'masuk')
+                                            <span class="stock-status available">
+                                                <i class="bi bi-plus-circle-fill"></i> Masuk
+                                            </span>
+                                        @else
+                                            <span class="stock-status empty">
+                                                <i class="bi bi-dash-circle-fill"></i> Keluar
+                                            </span>
+                                        @endif
+                                    </td>
+
+                                    <td>
+                                        <strong>{{ number_format($history->quantity) }}</strong>
+                                    </td>
+
+                                    <td>{{ number_format($history->stock_before) }}</td>
+                                    <td>{{ number_format($history->stock_after) }}</td>
+                                    <td>{{ $history->user->name ?? '-' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="9">
+                                        <div class="empty-state">
+                                            <div>📋</div>
+                                            <h5>Riwayat Tidak Ditemukan</h5>
+                                            <p>Belum ada aktivitas stok yang sesuai dengan pencarian.</p>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                {{-- PAGINATION --}}
+                @if($histories->hasPages())
+                    <div class="pagination-wrapper">
+                        <div class="pagination-info">
+                            Menampilkan {{ $histories->firstItem() }}–{{ $histories->lastItem() }}
+                            dari {{ $histories->total() }} riwayat
+                        </div>
+
+                        <div class="pagination-links">
+                            {{ $histories->appends(request()->query())->onEachSide(1)->links('pagination::bootstrap-5') }}
+                        </div>
+                    </div>
+                @endif
+
             </div>
 
-        @endforeach
-    @endforeach
+            {{-- FOOTER --}}
+            <footer class="dashboard-footer">
+                <span>© {{ date('Y') }} Ranatavan Dimsum</span>
+                <span>Made with <i class="bi bi-heart-fill"></i> for delicious moments</span>
+            </footer>
 
-    {{-- FOOTER --}}
-    <div class="stock-footer">
-        🥟 <strong>Ranatavan Dimsum</strong>
-        <span>·</span>
-        Manajemen Stok
-    </div>
+        </div>
+
+    </main>
 
 </div>
+
+{{-- MODAL KELOLA STOK --}}
+@foreach($products as $product)
+    @foreach($product->sizes as $size)
+
+        <div class="modal fade" id="modalStok{{ $size->id }}" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content stock-modal">
+
+                    <div class="modal-header">
+                        <div>
+                            <span class="header-label">PERSEDIAAN PRODUK</span>
+                            <h5 class="modal-title">Kelola Stok</h5>
+                        </div>
+
+                        <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                    </div>
+
+                    <form action="{{ route('admin.stok.update') }}" method="POST">
+                        @csrf
+
+                        <div class="modal-body">
+
+                            <div class="modal-product-info">
+                                <div class="modal-product-icon">🥟</div>
+                                <div>
+                                    <strong>{{ $product->name }}</strong>
+                                    <small>{{ $size->name }}</small>
+                                </div>
+                            </div>
+
+                            <div class="current-stock">
+                                <span>Stok Saat Ini</span>
+                                <h3>{{ number_format($size->stock) }} unit</h3>
+                            </div>
+
+                            <input type="hidden" name="product_size_id"
+                                value="{{ $size->id }}">
+
+                            <div class="mb-3">
+                                <label class="form-label">Jenis Perubahan</label>
+                                <select name="type" class="form-select" required>
+                                    <option value="masuk">Tambah Stok</option>
+                                    <option value="keluar">Kurangi Stok</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Jumlah Stok</label>
+                                <input type="number" name="quantity"
+                                    class="form-control" min="1" required
+                                    placeholder="Masukkan jumlah">
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Keterangan</label>
+                                <textarea name="description"
+                                    class="form-control" rows="3"
+                                    placeholder="Tuliskan keterangan perubahan stok"></textarea>
+                            </div>
+
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="button" class="btn-cancel"
+                                data-bs-dismiss="modal">
+                                Batal
+                            </button>
+
+                            <button type="submit" class="btn-save-stock">
+                                <i class="bi bi-check-lg"></i>
+                                Simpan Perubahan
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+
+    @endforeach
+@endforeach
 
 @endsection
 
 @push('styles')
 <style>
-.stock-page {
+.stock-dashboard {
+    --orange: #f07828;
+    --orange-dark: #d95d16;
+    --orange-light: #ff9d52;
+    --peach: #fff1e5;
+    --brown: #713d25;
+    --text: #38271f;
+    --muted: #9b8980;
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
     min-height: 100vh;
-    background: #fffaf6;
-    padding: 30px;
+    display: flex;
+    background: #fff9f4;
+    color: var(--text);
+    font-family: 'DM Sans', Arial, sans-serif;
+}
+
+/* SIDEBAR */
+.stock-dashboard .admin-sidebar {
+    width: 258px;
+    min-width: 258px;
+    background: #fff;
+    border-right: 1px solid #f4e5d9;
+    padding: 27px 17px 18px;
+    display: flex;
+    flex-direction: column;
+}
+
+.stock-dashboard .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 9px 30px;
+}
+
+.stock-dashboard .brand-icon {
+    width: 47px;
+    height: 47px;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    background: #ffffff;
+    border: 1.5px solid #fce3d2;
+    box-shadow: 0 3px 10px rgba(240, 120, 40, .06);
+    font-size: 26px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.stock-dashboard .brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.stock-dashboard .sidebar-brand h5 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 700;
+    font-size: 19px;
+    margin: 0;
+    color: var(--brown);
+}
+
+.stock-dashboard .sidebar-brand span {
+    display: block;
+    color: #b58b70;
+    font-size: 9px;
+    letter-spacing: 1.4px;
+    margin-top: 3px;
+    font-weight: 800;
+}
+
+.stock-dashboard .sidebar-label {
+    padding: 0 11px;
+    color: #b5a49a;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    margin-bottom: 10px;
+}
+
+.stock-dashboard .sidebar-menu {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.stock-dashboard .sidebar-hover-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 45px;
+    border-radius: 10px;
+    background: #ffe8d6 !important;
+    border: 1.5px solid #ff9d52 !important;
+    box-shadow: 0 6px 16px rgba(240, 120, 40, 0.16) !important;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    will-change: transform, width, height, opacity;
+    transition:
+        transform 0.32s var(--ease-smooth),
+        width 0.26s var(--ease-smooth),
+        height 0.26s var(--ease-smooth),
+        opacity 0.2s ease;
+}
+
+.stock-dashboard .sidebar-link {
+    position: relative;
+    z-index: 1;
+    min-height: 45px;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #79665a;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 10px;
+    transition: .2s ease;
+}
+
+.stock-dashboard .sidebar-link i,
+.stock-dashboard .sidebar-link span {
+    position: relative;
+    z-index: 1;
+}
+
+.stock-dashboard .sidebar-link i {
+    font-size: 17px;
+    width: 20px;
+    text-align: center;
+}
+
+.stock-dashboard .sidebar-link:hover,
+.stock-dashboard .sidebar-link.is-hovered {
+    color: var(--orange-dark);
+}
+
+.stock-dashboard .sidebar-link.active {
+    background: linear-gradient(110deg, #f07828, #ff9d52);
+    color: white;
+    box-shadow: 0 6px 14px rgba(240,120,40,.22);
+}
+
+.stock-dashboard .sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid #f1e7df;
+}
+
+.stock-dashboard .sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 5px 16px;
+}
+
+.stock-dashboard .profile-avatar,
+.stock-dashboard .topbar-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #ffead8;
+    color: var(--orange-dark);
+    font-weight: 800;
+}
+
+.stock-dashboard .profile-info strong,
+.stock-dashboard .topbar-user strong {
+    display: block;
+    font-size: 12px;
+    color: var(--brown);
+}
+
+.stock-dashboard .profile-info span,
+.stock-dashboard .topbar-user span {
+    display: block;
+    color: #a08f82;
+    font-size: 10px;
+    margin-top: 3px;
+}
+
+.stock-dashboard .logout-button {
+    width: 100%;
+    border: 1px solid #f5dfd0;
+    border-radius: 9px;
+    padding: 10px;
+    background: white;
+    color: #bd6340;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    transition: .2s;
+    cursor: pointer;
+}
+
+.stock-dashboard .logout-button i {
+    margin-right: 8px;
+}
+
+.stock-dashboard .logout-button:hover {
+    background: #fff1e5;
+    border-color: #f3b18a;
+    color: #b94723;
+}
+
+/* MAIN AND TOPBAR */
+.stock-dashboard .admin-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.stock-dashboard .admin-topbar {
+    min-height: 83px;
+    background: white;
+    border-bottom: 1px solid #f4e5d9;
+    padding: 15px 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.stock-dashboard .topbar-caption {
+    font-size: 9px;
+    letter-spacing: 1.4px;
+    color: #bd9278;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+.stock-dashboard .admin-topbar h5 {
+    margin: 0;
+    color: var(--brown);
+    font-size: 19px;
+    font-weight: 800;
+}
+
+.stock-dashboard .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.stock-dashboard .topbar-date {
+    color: #8e7e72;
+    font-size: 12px;
+}
+
+.stock-dashboard .topbar-date i {
+    margin-right: 6px;
+    color: var(--orange);
+}
+
+.stock-dashboard .topbar-user {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding-left: 20px;
+    border-left: 1px solid #f1e7df;
+}
+
+.stock-dashboard .topbar-avatar {
+    width: 36px;
+    height: 36px;
+}
+
+/* CONTENT */
+.stock-dashboard .dashboard-content.stock-page {
+    padding: 30px 36px;
+    max-width: 1600px;
+    margin: auto;
+    background: transparent;
+    min-height: auto;
 }
 
 /* HEADER */
@@ -894,21 +1311,36 @@
     font-size: 11px;
 }
 
-.pagination-wrapper nav {
+.pagination-links {
     margin-left: auto;
 }
 
-.pagination-wrapper .pagination {
+.pagination-links .pagination {
     margin-bottom: 0;
+    gap: 4px;
 }
 
-.pagination-wrapper .page-link {
+.pagination-links .page-link {
     color: #80573b;
     border-color: #eadfd4;
+    border-radius: 7px;
     font-size: 11px;
+    font-weight: 700;
 }
 
-.pagination-wrapper .page-item.active .page-link {
+.pagination-links .page-link svg {
+    width: 13px !important;
+    height: 13px !important;
+    display: block;
+}
+
+.pagination-links .page-item.active .page-link {
+    color: white;
+    border-color: #ed7628;
+    background: #ed7628;
+}
+
+.pagination-links .page-link:hover {
     color: white;
     border-color: #ed7628;
     background: #ed7628;
@@ -1030,18 +1462,20 @@
 }
 
 /* FOOTER */
-.stock-footer {
+.stock-dashboard .dashboard-footer {
     display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 9px;
-    padding: 20px 0 5px;
-    color: #a99b8e;
-    font-size: 11px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 23px 0 5px;
+    margin-top: 25px;
+    border-top: 1px solid #f0e3d9;
+    color: #a39488;
+    font-size: 10px;
 }
 
-.stock-footer strong {
-    color: #80573b;
+.stock-dashboard .dashboard-footer i {
+    color: #ed7542;
+    font-size: 9px;
 }
 
 /* RESPONSIVE */
@@ -1051,8 +1485,42 @@
     }
 }
 
+@media(max-width: 850px) {
+    .stock-dashboard .admin-sidebar {
+        width: 215px;
+        min-width: 215px;
+    }
+
+    .stock-dashboard .dashboard-content.stock-page {
+        padding: 24px 20px;
+    }
+
+    .stock-dashboard .admin-topbar {
+        padding: 15px 20px;
+    }
+
+    .stock-dashboard .topbar-date {
+        display: none;
+    }
+}
+
 @media(max-width: 600px) {
-    .stock-page {
+    .stock-dashboard {
+        display: block;
+    }
+
+    .stock-dashboard .admin-sidebar {
+        width: 100%;
+        min-width: 0;
+        padding: 15px;
+    }
+
+    .stock-dashboard .sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .stock-dashboard .dashboard-content.stock-page {
         padding: 17px 12px;
     }
 
@@ -1093,6 +1561,10 @@
     .pagination-wrapper {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .pagination-links {
+        margin-left: 0;
     }
 
     .stock-page .btn-dashboard:hover,
