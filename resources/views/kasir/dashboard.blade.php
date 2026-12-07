@@ -4,13 +4,19 @@
 
 @section('content')
 
+@php
+    $logoUrl = asset('images/logo/logo.jpeg');
+@endphp
+
 <div class="admin-dashboard cashier-dashboard">
 
     {{-- SIDEBAR --}}
     <aside class="admin-sidebar">
 
         <div class="sidebar-brand">
-            <div class="brand-icon">🥟</div>
+            <div class="brand-icon">
+                <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
+            </div>
             <div>
                 <h5>Ranatavan</h5>
                 <span>DIMSUM MANAGEMENT</span>
@@ -154,7 +160,7 @@
 
                 <div class="welcome-decoration">
                     <div class="decoration-circle"></div>
-                    <span>🥟</span>
+                    <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan" class="banner-logo-img">
                 </div>
 
             </section>
@@ -505,12 +511,21 @@ document.addEventListener('DOMContentLoaded', function () {
     width: 47px;
     height: 47px;
     border-radius: 15px;
-    background: linear-gradient(135deg, #ff9d52, #e85f18);
+    background: #fff3eb;
+    border: 1px solid #ffd8be;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: 25px;
-    box-shadow: 0 6px 15px rgba(240, 120, 40, .2);
+    overflow: hidden;
+    flex-shrink: 0;
+    box-shadow: 0 6px 15px rgba(240, 120, 40, .14);
+}
+
+.cashier-dashboard .brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .cashier-dashboard .sidebar-brand h5 {
@@ -823,12 +838,15 @@ document.addEventListener('DOMContentLoaded', function () {
     background: rgba(255,255,255,.55);
 }
 
-.cashier-dashboard .welcome-decoration span {
+.cashier-dashboard .banner-logo-img {
     position: relative;
     z-index: 1;
-    font-size: 95px;
-    transform: rotate(-12deg);
-    filter: drop-shadow(0 8px 10px rgba(130,70,30,.12));
+    width: 122px;
+    height: 122px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    box-shadow: 0 8px 18px rgba(130, 70, 30, .14);
 }
 
 /* STATS GRID */
@@ -1359,8 +1377,9 @@ document.addEventListener('DOMContentLoaded', function () {
         width: 85px;
     }
 
-    .cashier-dashboard .welcome-decoration span {
-        font-size: 58px;
+    .cashier-dashboard .banner-logo-img {
+        width: 68px;
+        height: 68px;
     }
 
     .cashier-dashboard .decoration-circle {
