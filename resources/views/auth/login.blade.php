@@ -4,7 +4,7 @@
 
 @section('content')
 
-<div class="login-page">
+<div class="login-page" id="loginPage" style="transition: background 0.5s ease;">
 
     {{-- BACKGROUND --}}
     <div class="login-decoration decoration-one"></div>
@@ -15,7 +15,7 @@
 
             <div class="col-12 col-xl-11 col-xxl-10">
 
-                <div class="login-card">
+                <div class="login-card" id="loginCard">
                     <div class="row g-0">
 
                         {{-- =====================================
@@ -23,15 +23,15 @@
                         ====================================== --}}
                         <div class="col-lg-6">
 
-                            <div class="login-left">
+                            <div class="login-left" id="loginLeft">
 
                                 {{-- DEKORASI LENTERA --}}
-                                <div class="lantern lantern-one">🏮</div>
-                                <div class="lantern lantern-two">🏮</div>
+                                <div class="lantern lantern-one" id="lanternOne">🏮</div>
+                                <div class="lantern lantern-two" id="lanternTwo">🏮</div>
 
                                 {{-- LOGO BESAR ASLI --}}
                                 <div class="main-logo-area">
-                                    <div class="main-logo-circle">
+                                    <div class="main-logo-circle" id="mainLogoCircle">
                                         <img
                                             src="{{ asset('images/logo/logo.jpeg') }}"
                                             alt="Logo Ranatavan Dimsum"
@@ -91,7 +91,7 @@
                                         >
                                     </div>
 
-                                    <div class="delicious-sticker">
+                                    <div class="delicious-sticker" id="deliciousSticker">
                                         <strong>100%</strong>
                                         <span>DELICIOUS</span>
                                     </div>
@@ -129,7 +129,7 @@
 
                                     {{-- LOGO KECIL ASLI --}}
                                     <div class="form-logo">
-                                        <div class="form-logo-circle">
+                                        <div class="form-logo-circle" id="formLogoCircle">
                                             <img
                                                 src="{{ asset('images/logo/logo.jpeg') }}"
                                                 alt="Logo Ranatavan Dimsum"
@@ -137,95 +137,117 @@
                                         </div>
                                     </div>
 
-                                    <div class="form-heading">
-                                        <h2>Login ke Akun Anda</h2>
-
-                                        <p>
-                                            Kelola bisnis dimsum dengan mudah
-                                            dan efisien.
-                                        </p>
+                                    {{-- SWITCHER: LOGIN / LOGIN ADMIN / LOGIN KASIR --}}
+                                    <div class="role-switcher-box" id="roleSwitcherBox">
+                                        <span class="role-slider" id="roleSlider"></span>
+                                        <button type="button" class="role-btn is-active" data-role="user">
+                                            <i class="bi bi-person-check-fill"></i> Login
+                                        </button>
+                                        <button type="button" class="role-btn" data-role="admin">
+                                            <i class="bi bi-shield-lock-fill"></i> Login Admin
+                                        </button>
+                                        <button type="button" class="role-btn" data-role="kasir">
+                                            <i class="bi bi-cart-check-fill"></i> Login Kasir
+                                        </button>
                                     </div>
 
-                                    {{-- ERROR LOGIN --}}
-                                    @if ($errors->any())
-                                        <div class="alert alert-danger login-alert">
-                                            <div class="d-flex gap-2">
-                                                <i class="bi bi-exclamation-circle-fill"></i>
+                                    {{-- AREA KONTEN FORM YANG BERANIMASI --}}
+                                    <div class="form-anim-box" id="formAnimBox">
 
-                                                <div>
-                                                    <strong>Login gagal!</strong>
+                                        <div class="form-heading">
+                                            <span class="role-badge-text" id="roleBadgeText">AKSES AKUN</span>
+                                            <h2 id="formHeadingTitle">Login ke Akun Anda</h2>
+                                            <p id="formHeadingDesc">
+                                                Kelola bisnis dimsum dengan mudah
+                                                dan efisien.
+                                            </p>
+                                        </div>
 
-                                                    @foreach ($errors->all() as $error)
-                                                        <div>{{ $error }}</div>
-                                                    @endforeach
+                                        {{-- ERROR LOGIN --}}
+                                        @if ($errors->any())
+                                            <div class="alert alert-danger login-alert" id="loginAlert">
+                                                <div class="d-flex gap-2">
+                                                    <i class="bi bi-exclamation-circle-fill"></i>
+
+                                                    <div>
+                                                        <strong>Login gagal!</strong>
+
+                                                        @foreach ($errors->all() as $error)
+                                                            <div>{{ $error }}</div>
+                                                        @endforeach
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    @endif
+                                        @endif
 
-                                    {{-- FORM LOGIN --}}
-                                    <form
-                                        action="{{ route('login.process') }}"
-                                        method="POST"
-                                        class="login-form"
-                                    >
+                                        {{-- FORM LOGIN --}}
+                                        <form
+                                            action="{{ route('login.process') }}"
+                                            method="POST"
+                                            class="login-form"
+                                            id="loginForm"
+                                        >
 
-                                        @csrf
+                                            @csrf
+                                            <input type="hidden" name="login_as" id="loginAsInput" value="user">
 
-                                        {{-- EMAIL --}}
-                                        <div class="input-group-custom">
+                                            {{-- EMAIL --}}
+                                            <div class="input-group-custom">
 
-                                            <div class="input-icon">
-                                                <i class="bi bi-person-fill"></i>
+                                                <div class="input-icon">
+                                                    <i class="bi bi-person-fill" id="emailInputIcon"></i>
+                                                </div>
+
+                                                <input
+                                                    type="email"
+                                                    id="email"
+                                                    name="email"
+                                                    placeholder="Alamat Email"
+                                                    value="{{ old('email') }}"
+                                                    autocomplete="username"
+                                                    required
+                                                    autofocus
+                                                >
+
                                             </div>
 
-                                            <input
-                                                type="email"
-                                                id="email"
-                                                name="email"
-                                                placeholder="Alamat Email"
-                                                value="{{ old('email') }}"
-                                                autocomplete="username"
-                                                required
-                                                autofocus
-                                            >
+                                            {{-- PASSWORD --}}
+                                            <div class="input-group-custom">
 
-                                        </div>
+                                                <div class="input-icon">
+                                                    <i class="bi bi-lock-fill"></i>
+                                                </div>
 
-                                        {{-- PASSWORD --}}
-                                        <div class="input-group-custom">
+                                                <input
+                                                    type="password"
+                                                    id="password"
+                                                    name="password"
+                                                    placeholder="Password"
+                                                    autocomplete="current-password"
+                                                    required
+                                                >
 
-                                            <div class="input-icon">
-                                                <i class="bi bi-lock-fill"></i>
+                                                <button
+                                                    type="button"
+                                                    class="password-toggle"
+                                                    id="togglePassword"
+                                                    aria-label="Tampilkan password"
+                                                >
+                                                    <i class="bi bi-eye-slash"></i>
+                                                </button>
+
                                             </div>
 
-                                            <input
-                                                type="password"
-                                                id="password"
-                                                name="password"
-                                                placeholder="Password"
-                                                autocomplete="current-password"
-                                                required
-                                            >
-
-                                            <button
-                                                type="button"
-                                                class="password-toggle"
-                                                id="togglePassword"
-                                                aria-label="Tampilkan password"
-                                            >
-                                                <i class="bi bi-eye-slash"></i>
+                                            {{-- TOMBOL LOGIN --}}
+                                            <button type="submit" class="btn-login" id="submitLoginBtn">
+                                                <i class="bi bi-box-arrow-in-right" id="submitLoginIcon"></i>
+                                                <span id="submitLoginLabel">Login</span>
+                                                <span class="login-spinner" id="loginSpinner"></span>
                                             </button>
 
-                                        </div>
+                                        </form>
 
-                                        {{-- TOMBOL LOGIN --}}
-                                        <button type="submit" class="btn-login">
-                                            <i class="bi bi-box-arrow-in-right"></i>
-                                            Login
-                                        </button>
-
-                                    </form>
+                                    </div>
 
                                     {{-- PEMISAH --}}
                                     <div class="login-separator">
@@ -266,25 +288,20 @@
 
 </div>
 
-@endsection
-
-@push('styles')
 <style>
-
     :root {
         --orange: #ff7900;
         --orange-dark: #e95d00;
         --brown: #54270f;
         --cream: #fff8ef;
+        --theme-main: #ff7900;
+        --theme-soft: rgba(255, 121, 0, 0.14);
     }
 
-    * {
+    .login-page *,
+    .login-page *::before,
+    .login-page *::after {
         box-sizing: border-box;
-    }
-
-    body {
-        margin: 0;
-        background: #fff5e9;
     }
 
     .login-page {
@@ -304,21 +321,69 @@
         z-index: 2;
     }
 
-    /* =====================================
-       MAIN CARD
-    ====================================== */
+    /* KEYFRAMES ANIMASI */
+    @keyframes dimsumCardIn {
+        0% {
+            opacity: 0;
+            transform: translateY(30px) scale(0.98);
+        }
+        100% {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
 
+    @keyframes dimsumLanternSwing {
+        0%, 100% {
+            transform: rotate(-7deg);
+        }
+        50% {
+            transform: rotate(7deg);
+        }
+    }
+
+    @keyframes dimsumLogoFloat {
+        0%, 100% {
+            transform: translateY(0px);
+        }
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+
+    @keyframes dimsumStickerBounce {
+        0%, 100% {
+            transform: rotate(-12deg) scale(1);
+        }
+        50% {
+            transform: rotate(-8deg) scale(1.06);
+        }
+    }
+
+    @keyframes dimsumSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    @keyframes dimsumShake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-7px); }
+        40% { transform: translateX(7px); }
+        60% { transform: translateX(-5px); }
+        80% { transform: translateX(5px); }
+    }
+
+    /* MAIN CARD */
     .login-card {
         overflow: hidden;
         border-radius: 27px;
         background: white;
         box-shadow: 0 25px 70px rgba(92, 44, 15, .18);
+        animation: dimsumCardIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both !important;
     }
 
-    /* =====================================
-       LEFT SECTION
-    ====================================== */
-
+    /* LEFT SECTION */
     .login-left {
         min-height: 750px;
         height: 100%;
@@ -335,14 +400,17 @@
             ),
             url('https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1200&q=85') center/cover;
         color: white;
+        transition: background 0.5s ease;
     }
 
     .lantern {
         position: absolute;
         z-index: 1;
         font-size: 48px;
-        opacity: .9;
+        opacity: .92;
+        transform-origin: top center;
         filter: drop-shadow(0 7px 12px rgba(80, 30, 0, .2));
+        animation: dimsumLanternSwing 3.5s ease-in-out infinite !important;
     }
 
     .lantern-one {
@@ -354,9 +422,8 @@
         top: 15px;
         right: 8px;
         font-size: 38px;
+        animation-delay: 1.2s !important;
     }
-
-    /* LOGO UTAMA */
 
     .main-logo-area {
         position: relative;
@@ -376,6 +443,12 @@
         align-items: center;
         background: transparent;
         box-shadow: 0 12px 30px rgba(76, 30, 5, .18);
+        animation: dimsumLogoFloat 4.2s ease-in-out infinite !important;
+        transition: transform 0.35s ease;
+    }
+
+    .main-logo-circle:hover {
+        transform: scale(1.05);
     }
 
     .main-logo-circle img {
@@ -386,8 +459,6 @@
         mix-blend-mode: multiply;
         display: block;
     }
-
-    /* BRAND TEXT */
 
     .brand-content {
         position: relative;
@@ -417,6 +488,11 @@
         border-radius: 20px;
         background: #ffcc66;
         margin: 15px 0;
+        transition: width 0.35s ease;
+    }
+
+    .login-left:hover .brand-underline {
+        width: 180px;
     }
 
     .brand-content p {
@@ -437,14 +513,17 @@
         font-size: 10px;
         font-weight: 700;
         color: white;
+        transition: transform 0.25s ease;
+    }
+
+    .brand-features div:hover {
+        transform: translateY(-2px);
     }
 
     .brand-features i {
         color: #ffdf9a;
         margin-right: 4px;
     }
-
-    /* FOOD GALLERY */
 
     .food-gallery {
         height: 220px;
@@ -459,6 +538,7 @@
         border: 5px solid rgba(255,255,255,.65);
         border-radius: 22px;
         box-shadow: 0 12px 30px rgba(75, 30, 5, .24);
+        transition: transform 0.35s ease;
     }
 
     .food-image img {
@@ -466,6 +546,11 @@
         height: 100%;
         display: block;
         object-fit: cover;
+        transition: transform 0.45s ease;
+    }
+
+    .food-image:hover img {
+        transform: scale(1.07);
     }
 
     .food-image-one {
@@ -501,6 +586,7 @@
         align-items: center;
         transform: rotate(-12deg);
         box-shadow: 0 6px 15px rgba(80, 20, 0, .2);
+        animation: dimsumStickerBounce 3s ease-in-out infinite !important;
     }
 
     .delicious-sticker strong {
@@ -512,8 +598,6 @@
         font-size: 9px;
         font-weight: 900;
     }
-
-    /* BOTTOM BRAND */
 
     .brand-bottom {
         position: relative;
@@ -559,10 +643,7 @@
         top: 170px;
     }
 
-    /* =====================================
-       RIGHT SECTION
-    ====================================== */
-
+    /* RIGHT SECTION */
     .login-right {
         min-height: 750px;
         height: 100%;
@@ -607,12 +688,10 @@
         bottom: 30px;
     }
 
-    /* LOGO KECIL */
-
     .form-logo {
         display: flex;
         justify-content: center;
-        margin-bottom: 22px;
+        margin-bottom: 16px;
     }
 
     .form-logo-circle {
@@ -625,6 +704,7 @@
         align-items: center;
         background: transparent;
         box-shadow: 0 5px 18px rgba(100, 50, 15, .12);
+        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .form-logo-circle img {
@@ -636,18 +716,84 @@
         mix-blend-mode: multiply;
     }
 
-    /* FORM HEADING */
+    /* ROLE SWITCHER */
+    .role-switcher-box {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        background: #f4eae1;
+        border: 1px solid #e4d4c5;
+        border-radius: 16px;
+        padding: 4px;
+        margin-bottom: 22px;
+    }
+
+    .role-slider {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        width: calc((100% - 8px) / 3);
+        height: calc(100% - 8px);
+        background: #ffffff;
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(84, 39, 15, 0.14);
+        transition: transform 0.35s cubic-bezier(0.34, 1.45, 0.64, 1);
+        z-index: 1;
+    }
+
+    .role-btn {
+        position: relative;
+        z-index: 2;
+        border: none;
+        background: transparent;
+        padding: 9px 6px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: #876f61;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        transition: color 0.25s ease, transform 0.2s ease;
+    }
+
+    .role-btn:active {
+        transform: scale(0.96);
+    }
+
+    .role-btn.is-active {
+        color: var(--theme-main);
+    }
+
+    .form-anim-box {
+        transition: opacity 0.25s ease, transform 0.3s ease;
+    }
+
+    .role-badge-text {
+        display: inline-block;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.6px;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: var(--theme-soft);
+        color: var(--theme-main);
+        margin-bottom: 8px;
+        transition: all 0.3s ease;
+    }
 
     .form-heading {
         text-align: center;
-        margin-bottom: 27px;
+        margin-bottom: 24px;
     }
 
     .form-heading h2 {
         color: #51260f;
         font-size: 30px;
         font-weight: 900;
-        margin: 0 0 10px;
+        margin: 0 0 8px;
     }
 
     .form-heading p {
@@ -657,15 +803,12 @@
         margin: 0;
     }
 
-    /* ERROR */
-
     .login-alert {
         font-size: 12px;
         border-radius: 12px;
         margin-bottom: 20px;
+        animation: dimsumShake 0.45s ease !important;
     }
-
-    /* INPUT */
 
     .login-form {
         width: 100%;
@@ -678,16 +821,17 @@
         align-items: center;
         border: 1.5px solid #ddcfc4;
         border-radius: 17px;
-        background: rgba(255,255,255,.8);
+        background: rgba(255,255,255,.85);
         margin-bottom: 20px;
         overflow: hidden;
-        transition: .25s ease;
+        transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
     }
 
     .input-group-custom:focus-within {
-        border-color: #f47b16;
-        box-shadow: 0 0 0 4px rgba(244, 123, 22, .1);
+        border-color: var(--theme-main);
+        box-shadow: 0 0 0 4px var(--theme-soft);
         background: white;
+        transform: translateY(-2px);
     }
 
     .input-icon {
@@ -699,6 +843,11 @@
         color: #92796b;
         font-size: 23px;
         flex-shrink: 0;
+        transition: color 0.25s ease;
+    }
+
+    .input-group-custom:focus-within .input-icon {
+        color: var(--theme-main);
     }
 
     .input-group-custom input {
@@ -725,13 +874,12 @@
         background: transparent;
         color: #92796b;
         font-size: 21px;
+        cursor: pointer;
     }
 
     .password-toggle:hover {
-        color: #ed6b10;
+        color: var(--theme-main);
     }
-
-    /* LOGIN BUTTON */
 
     .btn-login {
         width: 100%;
@@ -746,19 +894,31 @@
         justify-content: center;
         align-items: center;
         gap: 13px;
-        margin-top: 25px;
+        margin-top: 22px;
+        cursor: pointer;
         box-shadow: 0 9px 20px rgba(238, 105, 0, .24);
-        transition: .25s ease;
+        transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.35s ease;
     }
 
     .btn-login:hover {
         color: white;
         transform: translateY(-3px);
-        background: linear-gradient(110deg, #f77900, #e95100);
-        box-shadow: 0 13px 25px rgba(238, 105, 0, .32);
+        box-shadow: 0 13px 25px rgba(84, 39, 15, .25);
     }
 
-    /* SEPARATOR */
+    .btn-login:active {
+        transform: scale(0.98);
+    }
+
+    .login-spinner {
+        display: none;
+        width: 22px;
+        height: 22px;
+        border: 3px solid rgba(255,255,255,0.35);
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        animation: dimsumSpin 0.75s linear infinite !important;
+    }
 
     .login-separator {
         display: flex;
@@ -779,12 +939,10 @@
         font-size: 14px;
     }
 
-    /* HOME BUTTON */
-
     .btn-home {
         width: 100%;
         min-height: 57px;
-        border: 1.5px solid #ff7900;
+        border: 1.5px solid var(--theme-main);
         border-radius: 17px;
         color: #642c10;
         background: rgba(255,255,255,.8);
@@ -808,8 +966,6 @@
         font-size: 19px;
     }
 
-    /* FOOTER */
-
     .login-footer {
         text-align: center;
         margin-top: 32px;
@@ -831,138 +987,206 @@
         margin-left: 4px;
     }
 
-    /* =====================================
-       RESPONSIVE
-    ====================================== */
-
     @media (max-width: 991px) {
-
-        .login-left {
-            min-height: 700px;
-        }
-
-        .login-right {
-            min-height: 650px;
-        }
-
+        .login-left { min-height: 700px; }
+        .login-right { min-height: 650px; }
     }
 
     @media (max-width: 575px) {
-
-        .login-page {
-            padding: 10px;
-        }
-
-        .login-card {
-            border-radius: 20px;
-        }
-
-        .login-left {
-            min-height: auto;
-            padding: 25px 22px;
-        }
-
-        .main-logo-circle {
-            width: 180px;
-            height: 180px;
-        }
-
-        .brand-content {
-            margin-top: 25px;
-        }
-
-        .brand-content h1 {
-            font-size: 35px;
-        }
-
-        .food-gallery {
-            height: 180px;
-        }
-
-        .food-image-one {
-            height: 160px;
-        }
-
-        .food-image-two {
-            height: 135px;
-        }
-
-        .delicious-sticker {
-            width: 75px;
-            height: 75px;
-        }
-
-        .delicious-sticker strong {
-            font-size: 19px;
-        }
-
-        .login-right {
-            min-height: auto;
-            padding: 40px 23px;
-        }
-
-        .form-logo-circle {
-            width: 85px;
-            height: 85px;
-        }
-
-        .form-heading h2 {
-            font-size: 25px;
-        }
-
-        .form-heading p {
-            font-size: 12px;
-        }
-
-        .input-group-custom {
-            height: 57px;
-        }
-
-        .btn-login {
-            height: 57px;
-        }
-
+        .login-page { padding: 10px; }
+        .login-card { border-radius: 20px; }
+        .login-left { min-height: auto; padding: 25px 22px; }
+        .main-logo-circle { width: 180px; height: 180px; }
+        .brand-content { margin-top: 25px; }
+        .brand-content h1 { font-size: 35px; }
+        .food-gallery { height: 180px; }
+        .food-image-one { height: 160px; }
+        .food-image-two { height: 135px; }
+        .delicious-sticker { width: 75px; height: 75px; }
+        .delicious-sticker strong { font-size: 19px; }
+        .login-right { min-height: auto; padding: 40px 23px; }
+        .form-logo-circle { width: 85px; height: 85px; }
+        .role-btn { font-size: 11px; padding: 8px 4px; }
+        .form-heading h2 { font-size: 25px; }
+        .form-heading p { font-size: 12px; }
+        .input-group-custom { height: 57px; }
+        .btn-login { height: 57px; font-size: 17px; }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-        .login-page *,
-        .login-page *::before,
-        .login-page *::after {
-            transition: none !important;
-        }
-    }
-
 </style>
-@endpush
 
-@push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+(function () {
+    function initDimsumLoginAnimations() {
+        var passwordInput = document.getElementById('password');
+        var toggleButton = document.getElementById('togglePassword');
 
-        const passwordInput = document.getElementById('password');
-        const toggleButton = document.getElementById('togglePassword');
-
-        if (passwordInput && toggleButton) {
-
+        if (passwordInput && toggleButton && !toggleButton.dataset.bound) {
+            toggleButton.dataset.bound = '1';
             toggleButton.addEventListener('click', function () {
-
-                const isPassword = passwordInput.type === 'password';
-
+                var isPassword = passwordInput.type === 'password';
                 passwordInput.type = isPassword ? 'text' : 'password';
-
                 toggleButton.innerHTML = isPassword
                     ? '<i class="bi bi-eye"></i>'
                     : '<i class="bi bi-eye-slash"></i>';
-
                 toggleButton.setAttribute(
                     'aria-label',
                     isPassword ? 'Sembunyikan password' : 'Tampilkan password'
                 );
-
             });
-
         }
 
-    });
+        var roleData = {
+            user: {
+                index: 0,
+                badge: 'AKSES AKUN',
+                title: 'Login ke Akun Anda',
+                desc: 'Kelola bisnis dimsum dengan mudah dan efisien.',
+                placeholder: 'Alamat Email',
+                icon: 'bi-person-fill',
+                btnLabel: 'Login',
+                mainColor: '#ff7900',
+                softColor: 'rgba(255, 121, 0, 0.14)',
+                leftBg: "linear-gradient(145deg, rgba(255, 160, 70, .93), rgba(226, 91, 0, .94)), url('https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1200&q=85') center/cover",
+                btnBg: 'linear-gradient(110deg, #ff8a00, #ff6900)'
+            },
+            admin: {
+                index: 1,
+                badge: 'PORTAL ADMINISTRATOR',
+                title: 'Login Admin',
+                desc: 'Kelola menu, stok bahan, pegawai, dan laporan penjualan.',
+                placeholder: 'Email Administrator',
+                icon: 'bi-shield-lock-fill',
+                btnLabel: 'Login Admin',
+                mainColor: '#d6362c',
+                softColor: 'rgba(214, 54, 44, 0.15)',
+                leftBg: "linear-gradient(145deg, rgba(235, 94, 52, .94), rgba(155, 34, 24, .95)), url('https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1200&q=85') center/cover",
+                btnBg: 'linear-gradient(110deg, #e04338, #a82017)'
+            },
+            kasir: {
+                index: 2,
+                badge: 'PORTAL KASIR (POS)',
+                title: 'Login Kasir',
+                desc: 'Masuk untuk melayani transaksi pesanan dimsum pelanggan.',
+                placeholder: 'Email Kasir',
+                icon: 'bi-cart-check-fill',
+                btnLabel: 'Login Kasir',
+                mainColor: '#1f8a5b',
+                softColor: 'rgba(31, 138, 91, 0.15)',
+                leftBg: "linear-gradient(145deg, rgba(56, 161, 105, .93), rgba(23, 107, 67, .95)), url('https://images.unsplash.com/photo-1552566626-52f8b828add9?auto=format&fit=crop&w=1200&q=85') center/cover",
+                btnBg: 'linear-gradient(110deg, #289c68, #166541)'
+            }
+        };
+
+        var loginPage = document.getElementById('loginPage');
+        var loginLeft = document.getElementById('loginLeft');
+        var roleSlider = document.getElementById('roleSlider');
+        var roleBtns = document.querySelectorAll('.role-btn');
+        var formAnimBox = document.getElementById('formAnimBox');
+        var formLogoCircle = document.getElementById('formLogoCircle');
+        var loginAsInput = document.getElementById('loginAsInput');
+
+        var roleBadgeText = document.getElementById('roleBadgeText');
+        var formHeadingTitle = document.getElementById('formHeadingTitle');
+        var formHeadingDesc = document.getElementById('formHeadingDesc');
+        var emailInput = document.getElementById('email');
+        var emailInputIcon = document.getElementById('emailInputIcon');
+        var submitLoginBtn = document.getElementById('submitLoginBtn');
+        var submitLoginLabel = document.getElementById('submitLoginLabel');
+        var submitLoginIcon = document.getElementById('submitLoginIcon');
+        var loginSpinner = document.getElementById('loginSpinner');
+        var loginForm = document.getElementById('loginForm');
+
+        function setRoleMode(key, animate) {
+            var data = roleData[key] || roleData.user;
+
+            if (roleSlider) {
+                roleSlider.style.transform = 'translateX(' + (data.index * 100) + '%)';
+            }
+
+            roleBtns.forEach(function (btn) {
+                if (btn.getAttribute('data-role') === key) {
+                    btn.classList.add('is-active');
+                } else {
+                    btn.classList.remove('is-active');
+                }
+            });
+
+            if (loginPage) {
+                loginPage.style.setProperty('--theme-main', data.mainColor);
+                loginPage.style.setProperty('--theme-soft', data.softColor);
+            }
+
+            if (loginLeft) {
+                loginLeft.style.background = data.leftBg;
+            }
+
+            if (submitLoginBtn) {
+                submitLoginBtn.style.background = data.btnBg;
+            }
+
+            if (loginAsInput) {
+                loginAsInput.value = key;
+            }
+
+            var applyText = function () {
+                if (roleBadgeText) roleBadgeText.textContent = data.badge;
+                if (formHeadingTitle) formHeadingTitle.textContent = data.title;
+                if (formHeadingDesc) formHeadingDesc.textContent = data.desc;
+                if (emailInput) emailInput.placeholder = data.placeholder;
+                if (submitLoginLabel) submitLoginLabel.textContent = data.btnLabel;
+                if (emailInputIcon) emailInputIcon.className = 'bi ' + data.icon;
+            };
+
+            if (!animate || !formAnimBox) {
+                applyText();
+                return;
+            }
+
+            formAnimBox.style.opacity = '0';
+            formAnimBox.style.transform = 'translateY(10px)';
+            if (formLogoCircle) {
+                formLogoCircle.style.transform = 'scale(0.85) rotate(-15deg)';
+            }
+
+            setTimeout(function () {
+                applyText();
+                formAnimBox.style.opacity = '1';
+                formAnimBox.style.transform = 'translateY(0)';
+                if (formLogoCircle) {
+                    formLogoCircle.style.transform = 'scale(1) rotate(0deg)';
+                }
+            }, 180);
+        }
+
+        roleBtns.forEach(function (btn) {
+            if (!btn.dataset.bound) {
+                btn.dataset.bound = '1';
+                btn.addEventListener('click', function () {
+                    var targetRole = this.getAttribute('data-role');
+                    setRoleMode(targetRole, true);
+                });
+            }
+        });
+
+        setRoleMode('user', false);
+
+        if (loginForm && !loginForm.dataset.bound) {
+            loginForm.dataset.bound = '1';
+            loginForm.addEventListener('submit', function () {
+                if (submitLoginLabel) submitLoginLabel.textContent = 'Memproses...';
+                if (submitLoginIcon) submitLoginIcon.style.display = 'none';
+                if (loginSpinner) loginSpinner.style.display = 'inline-block';
+                if (submitLoginBtn) submitLoginBtn.style.pointerEvents = 'none';
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initDimsumLoginAnimations);
+    } else {
+        initDimsumLoginAnimations();
+    }
+})();
 </script>
-@endpush
+
+@endsection
