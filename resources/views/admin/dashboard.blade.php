@@ -4,13 +4,19 @@
 
 @section('content')
 
+@php
+    $logoUrl = asset('images/logo/logo.jpeg');
+@endphp
+
 <div class="admin-dashboard">
 
     {{-- SIDEBAR --}}
     <aside class="admin-sidebar">
 
         <div class="sidebar-brand">
-            <div class="brand-icon">🥟</div>
+            <div class="brand-icon">
+                <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
+            </div>
             <div>
                 <h5>Ranatavan</h5>
                 <span>DIMSUM MANAGEMENT</span>
@@ -162,7 +168,7 @@
 
                     <div class="decoration-circle"></div>
 
-                    <div class="decoration-dimsum">🥟</div>
+                    <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan" class="decoration-dimsum banner-logo-img">
 
                     <span class="decoration-text">
                         FRESH • DELICIOUS • QUALITY
@@ -615,9 +621,18 @@ document.addEventListener('DOMContentLoaded', function () {
     border-radius: 15px;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #ff9d52, #f07828);
-    font-size: 26px;
-    box-shadow: 0 5px 12px rgba(240,120,40,.2);
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #fff3eb;
+    border: 1px solid #ffd8be;
+    box-shadow: 0 5px 12px rgba(240,120,40,.16);
+}
+
+.brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .sidebar-brand h5 {
@@ -925,10 +940,15 @@ document.addEventListener('DOMContentLoaded', function () {
         0 0 0 50px rgba(255,255,255,.04);
 }
 
-.decoration-dimsum {
+.decoration-dimsum.banner-logo-img {
     position: relative;
-    font-size: 105px;
-    filter: drop-shadow(0 12px 10px rgba(110,50,10,.2));
+    z-index: 1;
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    box-shadow: 0 12px 18px rgba(110,50,10,.24);
 }
 
 .decoration-text {
