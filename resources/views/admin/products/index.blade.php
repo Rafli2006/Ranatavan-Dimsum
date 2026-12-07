@@ -4,6 +4,10 @@
 
 @section('content')
 
+@php
+    $logoUrl = asset('images/logo/logo.jpeg');
+@endphp
+
 <div class="product-page">
 
     {{-- HEADER --}}
@@ -65,46 +69,52 @@
     {{-- RINGKASAN --}}
     <div class="summary-grid">
 
-        <div class="summary-card">
+        <div class="summary-card card-orange">
             <div class="summary-icon orange">
                 <i class="bi bi-box-seam"></i>
             </div>
 
             <div class="summary-info">
-                <span>Total Produk</span>
+                <span class="summary-title">Total Produk</span>
                 <h3>{{ $products->total() }}</h3>
                 <small>Produk terdaftar</small>
             </div>
 
-            <div class="summary-decoration">🥟</div>
+            <div class="summary-decoration" aria-hidden="true">
+                <i class="bi bi-bag-check-fill"></i>
+            </div>
         </div>
 
-        <div class="summary-card">
+        <div class="summary-card card-peach">
             <div class="summary-icon peach">
                 <i class="bi bi-grid"></i>
             </div>
 
             <div class="summary-info">
-                <span>Produk Ditampilkan</span>
+                <span class="summary-title">Produk Ditampilkan</span>
                 <h3>{{ $products->count() }}</h3>
                 <small>Pada halaman ini</small>
             </div>
 
-            <div class="summary-decoration">📦</div>
+            <div class="summary-decoration" aria-hidden="true">
+                <i class="bi bi-collection-fill"></i>
+            </div>
         </div>
 
-        <div class="summary-card">
+        <div class="summary-card card-green">
             <div class="summary-icon green">
                 <i class="bi bi-rulers"></i>
             </div>
 
             <div class="summary-info">
-                <span>Jenis Ukuran</span>
+                <span class="summary-title">Jenis Ukuran</span>
                 <h3>{{ $products->sum(fn($product) => $product->sizes->where('is_active', true)->count()) }}</h3>
                 <small>Ukuran aktif pada halaman ini</small>
             </div>
 
-            <div class="summary-decoration">🛒</div>
+            <div class="summary-decoration" aria-hidden="true">
+                <i class="bi bi-tags-fill"></i>
+            </div>
         </div>
 
     </div>
@@ -188,11 +198,15 @@
                                 str_contains($productSearch, 'goreng') &&
                                 str_contains($productSearch, 'mentai')
                             ) {
-                                $productImage = 'dimsum goreng mentai isi 3 dan 6.jpeg';
+                                $productImage = file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
+                                    ? 'dimsum goreng mentai isi 3.jpeg'
+                                    : 'dimsum goreng mentai isi 6.jpeg';
 
                             // Dimsum Goreng
                             } elseif (str_contains($productSearch, 'goreng')) {
-                                $productImage = 'dimsum goreng isi 3 dan 6.jpeg';
+                                $productImage = file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
+                                    ? 'dimsum goreng isi 3.jpeg'
+                                    : 'dimsum goreng isi 6.jpeg';
 
                             // Dimsum Bakar
                             } elseif (str_contains($productSearch, 'bakar')) {
@@ -231,7 +245,7 @@
                                     <div class="product-image-wrapper">
                                         @if($imageExists)
                                             <img
-                                                src="{{ asset('images/products/' . $productImage) }}"
+                                                src="{{ asset('images/products/' . rawurlencode($productImage)) }}"
                                                 alt="{{ $product->name }}"
                                                 class="product-image"
                                                 loading="lazy"
@@ -384,7 +398,9 @@
 
     {{-- FOOTER --}}
     <div class="product-footer">
-        <span class="footer-logo">🥟</span>
+        <span class="footer-logo">
+            <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
+        </span>
         <span>Ranatavan Dimsum</span>
         <span class="footer-divider">·</span>
         <span>Manajemen Produk</span>
@@ -425,13 +441,16 @@
 }
 
 .product-header::after {
-    content: "🥟";
+    content: "";
     position: absolute;
-    right: 230px;
-    bottom: -30px;
-    font-size: 105px;
-    opacity: .07;
-    transform: rotate(-15deg);
+    right: 225px;
+    bottom: -24px;
+    width: 112px;
+    height: 112px;
+    background: url("{{ asset('images/logo/logo.jpeg') }}") center / contain no-repeat;
+    border-radius: 50%;
+    opacity: .12;
+    transform: rotate(-12deg);
     pointer-events: none;
 }
 
@@ -538,45 +557,79 @@
     display: flex;
     align-items: center;
     gap: 15px;
-    min-height: 115px;
-    padding: 21px;
+    min-height: 118px;
+    padding: 21px 22px;
     background: #ffffff;
     border: 1px solid #f2e6dc;
-    border-radius: 17px;
+    border-radius: 18px;
     overflow: hidden;
     box-shadow: 0 4px 16px rgba(112, 69, 44, .045);
     transition: .25s ease;
 }
 
+.summary-card.card-orange {
+    background: linear-gradient(135deg, #ffffff 55%, #fff4eb 100%);
+    border-color: #f6dec9;
+}
+
+.summary-card.card-peach {
+    background: linear-gradient(135deg, #ffffff 55%, #fff6ec 100%);
+    border-color: #f6e2cb;
+}
+
+.summary-card.card-green {
+    background: linear-gradient(135deg, #ffffff 55%, #eff8ee 100%);
+    border-color: #d8ead7;
+}
+
 .summary-card:hover {
     transform: translateY(-4px);
-    border-color: #f6c6a3;
-    box-shadow: 0 9px 22px rgba(112, 69, 44, .09);
+    box-shadow: 0 10px 24px rgba(112, 69, 44, .09);
+}
+
+.summary-card.card-orange:hover {
+    border-color: #f0a775;
+}
+
+.summary-card.card-peach:hover {
+    border-color: #e8b37a;
+}
+
+.summary-card.card-green:hover {
+    border-color: #9ec89b;
 }
 
 .summary-icon {
-    width: 51px;
-    height: 51px;
-    min-width: 51px;
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
     display: grid;
     place-items: center;
     border-radius: 15px;
     font-size: 22px;
+    transition: transform .25s ease;
+}
+
+.summary-card:hover .summary-icon {
+    transform: scale(1.06);
 }
 
 .summary-icon.orange {
     color: #ed7628;
     background: #fff0e3;
+    box-shadow: inset 0 0 0 1px rgba(237, 118, 40, .14);
 }
 
 .summary-icon.peach {
     color: #d77c37;
     background: #fff4e6;
+    box-shadow: inset 0 0 0 1px rgba(215, 124, 55, .14);
 }
 
 .summary-icon.green {
-    color: #54815a;
-    background: #eaf4e9;
+    color: #4f7e55;
+    background: #e6f3e5;
+    box-shadow: inset 0 0 0 1px rgba(79, 126, 85, .14);
 }
 
 .summary-info {
@@ -584,17 +637,19 @@
     z-index: 1;
 }
 
-.summary-info span {
+.summary-info .summary-title {
+    display: block;
     color: #968579;
     font-size: 12px;
-    font-weight: 600;
+    font-weight: 700;
 }
 
 .summary-info h3 {
     color: #713d25;
-    font-size: 26px;
+    font-size: 27px;
     font-weight: 800;
     margin: 3px 0;
+    line-height: 1.15;
 }
 
 .summary-info small {
@@ -604,11 +659,38 @@
 
 .summary-decoration {
     position: absolute;
-    right: 15px;
+    right: 14px;
     bottom: 8px;
-    font-size: 38px;
-    opacity: .13;
-    transform: rotate(-12deg);
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    opacity: .24;
+    transform: rotate(-8deg);
+    transition: .25s ease;
+    pointer-events: none;
+}
+
+.summary-card.card-orange .summary-decoration {
+    color: #ed7628;
+    background: rgba(237, 118, 40, .09);
+}
+
+.summary-card.card-peach .summary-decoration {
+    color: #d77c37;
+    background: rgba(215, 124, 55, .09);
+}
+
+.summary-card.card-green .summary-decoration {
+    color: #4f7e55;
+    background: rgba(79, 126, 85, .1);
+}
+
+.summary-card:hover .summary-decoration {
+    opacity: .38;
+    transform: rotate(0deg) scale(1.06);
 }
 
 /* TABLE CARD */
@@ -1001,7 +1083,23 @@
 }
 
 .footer-logo {
-    font-size: 17px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    overflow: hidden;
+    background: #fff0e3;
+    border: 1px solid #f6d5bc;
+    flex-shrink: 0;
+}
+
+.footer-logo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .footer-divider {
@@ -1054,7 +1152,8 @@
 
     .product-header::after {
         right: 15px;
-        font-size: 75px;
+        width: 82px;
+        height: 82px;
     }
 
     .header-actions {
@@ -1074,7 +1173,7 @@
     }
 
     .summary-decoration {
-        display: block;
+        display: grid;
     }
 
     .table-card-header {

@@ -4,13 +4,19 @@
 
 @section('content')
 
+@php
+    $logoUrl = asset('images/logo/logo.jpeg');
+@endphp
+
 <div class="admin-dashboard category-dashboard">
 
     {{-- SIDEBAR --}}
     <aside class="admin-sidebar">
 
         <div class="sidebar-brand">
-            <div class="brand-icon">🥟</div>
+            <div class="brand-icon">
+                <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
+            </div>
             <div>
                 <h5>Ranatavan</h5>
                 <span>DIMSUM MANAGEMENT</span>
@@ -596,9 +602,18 @@
     border-radius: 15px;
     display: grid;
     place-items: center;
-    background: linear-gradient(135deg, #ff9d52, #f07828);
-    font-size: 26px;
-    box-shadow: 0 5px 12px rgba(240,120,40,.2);
+    overflow: hidden;
+    flex-shrink: 0;
+    background: #fff3eb;
+    border: 1px solid #ffd8be;
+    box-shadow: 0 5px 12px rgba(240,120,40,.16);
+}
+
+.category-dashboard .brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .category-dashboard .sidebar-brand h5 {
