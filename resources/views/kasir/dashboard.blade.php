@@ -314,19 +314,33 @@
                                 <tr>
                                     <th>Kode / ID</th>
                                     <th>Waktu</th>
-                                    <th>Total</th>
+                                    <th class="text-end">Total</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach($transaksiTerbaru as $order)
+                                @foreach($transaksiTerbaru->take(5) as $order)
                                     @php
-                                        $kodeOrder = $order->kode_transaksi ?? $order->order_code ?? ('#' . $order->id);
-                                        $nominalOrder = $order->total_harga ?? $order->total ?? 0;
+                                        $kodeOrder = $order->invoice_number
+                                            ?? $order->kode_transaksi
+                                            ?? $order->order_code
+                                            ?? ('#' . $order->id);
+
+                                        $nominalOrder = (float) (
+                                            $order->total_price
+                                            ?? $order->total_harga
+                                            ?? $order->grand_total
+                                            ?? $order->total
+                                            ?? 0
+                                        );
                                     @endphp
                                     <tr>
                                         <td><strong>{{ $kodeOrder }}</strong></td>
                                         <td>{{ $order->created_at ? $order->created_at->format('d/m/Y H:i') : '-' }}</td>
-                                        <td><strong>Rp {{ number_format($nominalOrder, 0, ',', '.') }}</strong></td>
+                                        <td class="text-end">
+                                            <strong class="recent-amount">
+                                                Rp {{ number_format($nominalOrder, 0, ',', '.') }}
+                                            </strong>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -1110,6 +1124,15 @@ document.addEventListener('DOMContentLoaded', function () {
     padding: 10px 12px;
     border-bottom: 1px solid #f3e9e2;
     text-align: left;
+}
+
+.cashier-dashboard .cashier-table th.text-end,
+.cashier-dashboard .cashier-table td.text-end {
+    text-align: right;
+}
+
+.cashier-dashboard .recent-amount {
+    color: var(--orange-dark);
 }
 
 .cashier-dashboard .cashier-table th {

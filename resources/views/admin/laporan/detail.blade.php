@@ -1,9 +1,25 @@
-
 @extends('layouts.master')
 
 @section('title', 'Detail Transaksi')
 
 @section('content')
+
+@php
+    $rawMethod = strtolower(trim(
+        $order->payment->payment_method
+        ?? $order->payment->method
+        ?? $order->payment_method
+        ?? ''
+    ));
+
+    if (in_array($rawMethod, ['qris', 'qr_code', 'gopay', 'shopeepay', 'dana', 'ovo', 'midtrans'], true) || str_contains($rawMethod, 'qris')) {
+        $labelMetode = 'QRIS';
+    } elseif (in_array($rawMethod, ['cash', 'tunai'], true)) {
+        $labelMetode = 'Cash';
+    } else {
+        $labelMetode = strtoupper($rawMethod) ?: '-';
+    }
+@endphp
 
 <style>
     .detail-page {
@@ -203,7 +219,7 @@
 
             <div>
                 <small>Metode Pembayaran</small>
-                <strong>{{ $order->payment->payment_method ?? '-' }}</strong>
+                <strong>{{ $labelMetode }}</strong>
             </div>
 
             <div>

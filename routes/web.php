@@ -133,6 +133,11 @@ Route::middleware(['auth', 'role:kasir'])
             ->name('transaksi.store');
 
 
+        // Struk Transaksi
+        Route::get('/transaksi/{order}/struk', [TransaksiController::class, 'receipt'])
+            ->name('transaksi.struk');
+
+
         // Riwayat Penjualan
         Route::get('/riwayat', [TransaksiController::class, 'index'])
             ->name('riwayat');

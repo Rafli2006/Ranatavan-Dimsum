@@ -23,15 +23,27 @@ class LaporanController extends Controller
             });
     }
 
-    // Menghitung pendapatan berdasarkan metode pembayaran
-    private function totalMetodePembayaran($query, $metode)
+    // Menghitung pendapatan Cash (tunai) dari seluruh data yang sesuai filter
+    private function totalPendapatanCash($query)
     {
-        return (clone $query)
-            ->whereHas('payment', function ($payment) use ($metode) {
-                $payment->whereRaw(
-                    'LOWER(TRIM(payment_method)) = ?',
-                    [$metode]
-                );
+        return (float) (clone $query)
+            ->whereHas('payment', function ($payment) {
+                $payment->whereRaw('LOWER(TRIM(payment_method)) IN (?, ?)', ['cash', 'tunai']);
+            })
+            ->sum('total_price');
+    }
+
+    // Menghitung pendapatan QRIS dari seluruh data yang sesuai filter
+    private function totalPendapatanQris($query)
+    {
+        return (float) (clone $query)
+            ->whereHas('payment', function ($payment) {
+                $payment->where(function ($sub) {
+                    $sub->whereRaw(
+                        'LOWER(TRIM(payment_method)) IN (?, ?, ?, ?, ?, ?, ?)',
+                        ['qris', 'qr_code', 'gopay', 'shopeepay', 'dana', 'ovo', 'midtrans']
+                    )->orWhereRaw('LOWER(payment_method) LIKE ?', ['%qris%']);
+                });
             })
             ->sum('total_price');
     }
@@ -48,18 +60,18 @@ class LaporanController extends Controller
 
         $query = $this->queryLaporan($tanggalMulai, $tanggalAkhir);
 
-        // Total pendapatan
-        $totalPendapatan = (clone $query)->sum('total_price');
+        // Total pendapatan keseluruhan (lintas halaman pagination)
+        $totalPendapatan = (float) (clone $query)->sum('total_price');
 
         // Jumlah transaksi berhasil
-        $jumlahTransaksi = (clone $query)->count();
+        $jumlahTransaksi = (int) (clone $query)->count();
 
-        // Pendapatan berdasarkan metode pembayaran
-        $totalCash = $this->totalMetodePembayaran($query, 'cash');
+        // Pendapatan Cash & QRIS keseluruhan (lintas halaman pagination)
+        $totalCash = $this->totalPendapatanCash($query);
+        $totalQris = $this->totalPendapatanQris($query);
+        $totalTransfer = $totalQris;
 
-        $totalTransfer = $this->totalMetodePembayaran($query, 'transfer');
-
-        // Riwayat transaksi
+        // Riwayat transaksi per halaman
         $orders = (clone $query)
             ->with(['user', 'payment'])
             ->latest('order_date')
@@ -111,6 +123,7 @@ class LaporanController extends Controller
             'tanggalMulai',
             'tanggalAkhir',
             'totalCash',
+            'totalQris',
             'totalTransfer'
         ));
     }
@@ -150,11 +163,12 @@ class LaporanController extends Controller
             ->latest('order_date')
             ->get();
 
-        $totalPendapatan = $orders->sum('total_price');
-        $jumlahTransaksi = $orders->count();
+        $totalPendapatan = (float) $orders->sum('total_price');
+        $jumlahTransaksi = (int) $orders->count();
 
-        $totalCash = $this->totalMetodePembayaran($query, 'cash');
-        $totalTransfer = $this->totalMetodePembayaran($query, 'transfer');
+        $totalCash = $this->totalPendapatanCash($query);
+        $totalQris = $this->totalPendapatanQris($query);
+        $totalTransfer = $totalQris;
 
         $pdf = Pdf::loadView('admin.laporan.pdf', compact(
             'orders',
@@ -163,6 +177,7 @@ class LaporanController extends Controller
             'tanggalMulai',
             'tanggalAkhir',
             'totalCash',
+            'totalQris',
             'totalTransfer'
         ));
 

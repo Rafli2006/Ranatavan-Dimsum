@@ -6,6 +6,38 @@
 
 @php
     $logoUrl = asset('images/logo/logo.jpeg');
+
+    $isQrisMethod = function ($order) {
+        $rawMethod = strtolower(trim(
+            $order->payment->payment_method
+            ?? $order->payment->method
+            ?? $order->payment_method
+            ?? ''
+        ));
+
+        return in_array($rawMethod, ['qris', 'qr_code', 'gopay', 'shopeepay', 'dana', 'ovo', 'midtrans'], true)
+            || str_contains($rawMethod, 'qris');
+    };
+
+    $isCashMethod = function ($order) {
+        $rawMethod = strtolower(trim(
+            $order->payment->payment_method
+            ?? $order->payment->method
+            ?? $order->payment_method
+            ?? ''
+        ));
+
+        return in_array($rawMethod, ['cash', 'tunai'], true);
+    };
+
+    $ordersCollection = method_exists($orders ?? null, 'getCollection')
+        ? $orders->getCollection()
+        : collect($orders ?? []);
+
+    // Ringkasan atas selalu memakai total keseluruhan dari controller agar konsisten di semua halaman pagination
+    $totalPendapatanTampil = (float) ($totalPendapatan ?? 0);
+    $pendapatanCashTampil = (float) ($totalCash ?? 0);
+    $pendapatanQrisTampil = (float) ($totalQris ?? ($totalTransfer ?? 0));
 @endphp
 
 <div class="admin-dashboard report-dashboard">
@@ -175,7 +207,7 @@
                     </div>
                     <div class="report-card-label">Total Pendapatan</div>
                     <div class="report-card-value">
-                        Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
+                        Rp {{ number_format($totalPendapatanTampil, 0, ',', '.') }}
                     </div>
                 </div>
 
@@ -187,7 +219,7 @@
                     </div>
                     <div class="report-card-label">Jumlah Transaksi Berhasil</div>
                     <div class="report-card-value">
-                        {{ number_format($jumlahTransaksi, 0, ',', '.') }}
+                        {{ number_format($jumlahTransaksi ?? 0, 0, ',', '.') }}
                     </div>
                 </div>
 
@@ -199,7 +231,7 @@
                     </div>
                     <div class="report-card-label">Total Produk Terjual</div>
                     <div class="report-card-value">
-                        {{ number_format($totalProdukTerjual, 0, ',', '.') }}
+                        {{ number_format($totalProdukTerjual ?? 0, 0, ',', '.') }}
                     </div>
                 </div>
 
@@ -231,7 +263,7 @@
                     <div class="report-card-label">Pendapatan Cash</div>
 
                     <div class="report-card-value">
-                        Rp {{ number_format($totalCash, 0, ',', '.') }}
+                        Rp {{ number_format($pendapatanCashTampil, 0, ',', '.') }}
                     </div>
 
                     <small style="color:#927d70;">
@@ -250,7 +282,7 @@
                     <div class="report-card-label">Pendapatan QRIS</div>
 
                     <div class="report-card-value">
-                        Rp {{ number_format($totalQris ?? ($totalTransfer ?? 0), 0, ',', '.') }}
+                        Rp {{ number_format($pendapatanQrisTampil, 0, ',', '.') }}
                     </div>
 
                     <small style="color:#927d70;">
@@ -381,12 +413,12 @@
 
                         <tbody>
                             @php
-                                $transaksiCash = $orders->getCollection()->filter(function ($order) {
-                                    return strtolower(trim($order->payment->payment_method ?? '')) === 'cash';
+                                $transaksiCash = $ordersCollection->filter(function ($order) use ($isCashMethod) {
+                                    return $isCashMethod($order);
                                 });
 
-                                $transaksiQris = $orders->getCollection()->filter(function ($order) {
-                                    return strtolower(trim($order->payment->payment_method ?? '')) === 'qris';
+                                $transaksiQris = $ordersCollection->filter(function ($order) use ($isQrisMethod) {
+                                    return $isQrisMethod($order);
                                 });
                             @endphp
 
@@ -408,7 +440,7 @@
                                     <td>
                                         {{ $order->order_date
                                             ? \Carbon\Carbon::parse($order->order_date)->format('d/m/Y H:i')
-                                            : '-' }}
+                                            : ($order->created_at ? $order->created_at->format('d/m/Y H:i') : '-') }}
                                     </td>
                                     <td>{{ $order->user->name ?? '-' }}</td>
                                     <td>Cash</td>
@@ -449,7 +481,7 @@
                                     <td>
                                         {{ $order->order_date
                                             ? \Carbon\Carbon::parse($order->order_date)->format('d/m/Y H:i')
-                                            : '-' }}
+                                            : ($order->created_at ? $order->created_at->format('d/m/Y H:i') : '-') }}
                                     </td>
                                     <td>{{ $order->user->name ?? '-' }}</td>
                                     <td>QRIS</td>

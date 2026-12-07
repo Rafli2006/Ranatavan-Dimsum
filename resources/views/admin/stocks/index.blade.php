@@ -6,6 +6,58 @@
 
 @php
     $logoUrl = asset('images/logo/logo.jpeg');
+
+    $resolveProductImage = function (?string $productName, ?string $sizeName): ?string {
+        $searchText = mb_strtolower(trim(($productName ?? '') . ' ' . ($sizeName ?? '')));
+
+        if (str_contains($searchText, 'bakar') && str_contains($searchText, 'mentai')) {
+            return 'dimsum bakar mentai.jpeg';
+        }
+
+        if (str_contains($searchText, 'bakar')) {
+            return 'dimsum bakar.jpeg';
+        }
+
+        if (str_contains($searchText, 'goreng') && str_contains($searchText, 'mentai')) {
+            if (str_contains($searchText, '6')) {
+                return 'dimsum goreng mentai isi 6.jpeg';
+            }
+            if (str_contains($searchText, '3')) {
+                return 'dimsum goreng mentai isi 3.jpeg';
+            }
+            return file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
+                ? 'dimsum goreng mentai isi 3.jpeg'
+                : 'dimsum goreng mentai isi 6.jpeg';
+        }
+
+        if (str_contains($searchText, 'goreng')) {
+            if (str_contains($searchText, '6')) {
+                return 'dimsum goreng isi 6.jpeg';
+            }
+            if (str_contains($searchText, '3')) {
+                return 'dimsum goreng isi 3.jpeg';
+            }
+            return file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
+                ? 'dimsum goreng isi 3.jpeg'
+                : 'dimsum goreng isi 6.jpeg';
+        }
+
+        if (str_contains($searchText, 'mentai')) {
+            if (str_contains($searchText, '3')) {
+                return 'dimsum mentai isi 3.jpeg';
+            }
+            return 'dimsum mentai isi 6.jpeg';
+        }
+
+        if (str_contains($searchText, 'ori') || str_contains($searchText, 'original')) {
+            if (str_contains($searchText, '3')) {
+                return 'dimsum ori isi 3.jpeg';
+            }
+            return 'dimsum ori isi 6.jpeg';
+        }
+
+        return null;
+    };
 @endphp
 
 <div class="admin-dashboard stock-dashboard">
@@ -92,218 +144,10 @@
             <form id="logout-form" action="{{ route('logout') }}" method="POST">
                 @csrf
 
-
                 <button type="submit" class="logout-button">
                     <i class="bi bi-box-arrow-left"></i>
                     Keluar
                 </button>
-
-        <div class="table-responsive">
-            <table class="table stock-table align-middle">
-                <thead>
-                    <tr>
-                        <th>No.</th>
-                        <th>Nama Produk</th>
-                        <th>Ukuran</th>
-                        <th>Harga</th>
-                        <th>Stok</th>
-                        <th>Status</th>
-                        <th>Aksi</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    @php $no = 1; @endphp
-
-                    @forelse($products as $product)
-                        @foreach($product->sizes as $size)
-                            @php
-                                $searchText = mb_strtolower(trim(($product->name ?? '') . ' ' . ($size->name ?? '')));
-                                $stockImage = null;
-
-                                if (str_contains($searchText, 'bakar') && str_contains($searchText, 'mentai')) {
-                                    $stockImage = 'dimsum bakar mentai.jpeg';
-                                } elseif (str_contains($searchText, 'bakar')) {
-                                    $stockImage = 'dimsum bakar.jpeg';
-                                } elseif (str_contains($searchText, 'goreng') && str_contains($searchText, 'mentai')) {
-                                    if (str_contains($searchText, '6')) {
-                                        $stockImage = 'dimsum goreng mentai isi 6.jpeg';
-                                    } elseif (str_contains($searchText, '3')) {
-                                        $stockImage = 'dimsum goreng mentai isi 3.jpeg';
-                                    } else {
-                                        $stockImage = file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
-                                            ? 'dimsum goreng mentai isi 3.jpeg'
-                                            : 'dimsum goreng mentai isi 6.jpeg';
-                                    }
-                                } elseif (str_contains($searchText, 'goreng')) {
-                                    if (str_contains($searchText, '6')) {
-                                        $stockImage = 'dimsum goreng isi 6.jpeg';
-                                    } elseif (str_contains($searchText, '3')) {
-                                        $stockImage = 'dimsum goreng isi 3.jpeg';
-                                    } else {
-                                        $stockImage = file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
-                                            ? 'dimsum goreng isi 3.jpeg'
-                                            : 'dimsum goreng isi 6.jpeg';
-                                    }
-                                } elseif (str_contains($searchText, 'mentai')) {
-                                    if (str_contains($searchText, '6')) {
-                                        $stockImage = 'dimsum mentai isi 6.jpeg';
-                                    } elseif (str_contains($searchText, '3')) {
-                                        $stockImage = 'dimsum mentai isi 3.jpeg';
-                                    } else {
-                                        $stockImage = 'dimsum mentai isi 6.jpeg';
-                                    }
-                                } elseif (str_contains($searchText, 'ori') || str_contains($searchText, 'original')) {
-                                    if (str_contains($searchText, '6')) {
-                                        $stockImage = 'dimsum ori isi 6.jpeg';
-                                    } elseif (str_contains($searchText, '3')) {
-                                        $stockImage = 'dimsum ori isi 3.jpeg';
-                                    } else {
-                                        $stockImage = 'dimsum ori isi 6.jpeg';
-                                    }
-                                }
-
-                                $stockImagePath = $stockImage
-                                    ? public_path('images/products/' . $stockImage)
-                                    : null;
-
-                                $stockImageExists = $stockImagePath && file_exists($stockImagePath);
-                            @endphp
-
-                            <tr>
-                                <td>{{ $no++ }}</td>
-
-                                <td>
-                                    <div class="stock-product">
-                                        <div class="product-icon">
-                                            @if($stockImageExists)
-                                                <img
-                                                    src="{{ asset('images/products/' . rawurlencode($stockImage)) }}"
-                                                    alt="{{ $product->name }}"
-                                                    loading="lazy"
-                                                >
-                                            @else
-                                                🥟
-                                            @endif
-                                        </div>
-                                        <strong>{{ $product->name }}</strong>
-                                    </div>
-                                </td>
-
-                                <td>
-                                    <span class="size-label">{{ $size->name }}</span>
-                                </td>
-
-                                <td>
-                                    Rp{{ number_format($size->price, 0, ',', '.') }}
-                                </td>
-
-                                <td>
-                                    <strong class="stock-number">
-                                        {{ number_format($size->stock) }}
-                                    </strong>
-                                    <small>unit</small>
-                                </td>
-
-                                <td>
-                                    @if($size->stock <= 0)
-                                        <span class="stock-status empty">
-                                            <i class="bi bi-x-circle-fill"></i> Habis
-                                        </span>
-                                    @elseif($size->stock <= 5)
-                                        <span class="stock-status low">
-                                            <i class="bi bi-exclamation-circle-fill"></i> Menipis
-                                        </span>
-                                    @else
-                                        <span class="stock-status available">
-                                            <i class="bi bi-check-circle-fill"></i> Tersedia
-                                        </span>
-                                    @endif
-                                </td>
-
-                                <td>
-                                    <button type="button" class="btn-stock"
-                                        data-bs-toggle="modal"
-                                        data-bs-target="#modalStok{{ $size->id }}">
-                                        <i class="bi bi-pencil-square"></i>
-                                        Kelola
-                                    </button>
-                                </td>
-                            </tr>
-                        @endforeach
-                    @empty
-                        <tr>
-                            <td colspan="7">
-                                <div class="empty-state">
-                                    <div>🥟</div>
-                                    <h5>Belum Ada Persediaan</h5>
-                                    <p>Produk belum memiliki ukuran aktif.</p>
-                                </div>
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    {{-- RIWAYAT PERUBAHAN STOK --}}
-    <div class="stock-card history-card">
-
-        <div class="card-heading">
-            <div class="heading-left">
-                <div class="heading-icon">
-                    <i class="bi bi-clock-history"></i>
-                </div>
-                <div>
-                    <h5>Riwayat Perubahan Stok</h5>
-                    <p>Catatan aktivitas penambahan dan pengurangan stok.</p>
-                </div>
-            </div>
-
-            <span class="product-count">
-                <i class="bi bi-journal-text"></i>
-                {{ $histories->total() }} Riwayat
-            </span>
-        </div>
-
-        {{-- FILTER RIWAYAT --}}
-        <div class="history-filter">
-            <form action="{{ route('admin.stok.index') }}" method="GET">
-                <div class="filter-search">
-                    <label for="search">Cari Riwayat</label>
-                    <div class="search-input">
-                        <i class="bi bi-search"></i>
-                        <input type="text" id="search" name="search"
-                            value="{{ request('search') }}"
-                            placeholder="Cari produk, petugas, atau keterangan...">
-                    </div>
-                </div>
-
-                <div class="filter-date">
-                    <label for="tanggal_mulai">Tanggal Mulai</label>
-                    <input type="date" id="tanggal_mulai"
-                        name="tanggal_mulai"
-                        value="{{ request('tanggal_mulai') }}">
-                </div>
-
-                <div class="filter-date">
-                    <label for="tanggal_akhir">Tanggal Akhir</label>
-                    <input type="date" id="tanggal_akhir"
-                        name="tanggal_akhir"
-                        value="{{ request('tanggal_akhir') }}">
-                </div>
-
-                <div class="filter-actions">
-                    <button type="submit" class="btn-filter">
-                        <i class="bi bi-funnel"></i> Cari
-                    </button>
-
-                    <a href="{{ route('admin.stok.index') }}" class="btn-reset">
-                        <i class="bi bi-arrow-counterclockwise"></i> Reset
-                    </a>
-                </div>
-
             </form>
 
         </div>
@@ -330,63 +174,6 @@
                     <i class="bi bi-calendar3"></i>
                     {{ now()->translatedFormat('d F Y') }}
                 </div>
-
-    {{-- MODAL KELOLA STOK --}}
-    @foreach($products as $product)
-        @foreach($product->sizes as $size)
-            @php
-                $modalSearchText = mb_strtolower(trim(($product->name ?? '') . ' ' . ($size->name ?? '')));
-                $modalImage = null;
-
-                if (str_contains($modalSearchText, 'bakar') && str_contains($modalSearchText, 'mentai')) {
-                    $modalImage = 'dimsum bakar mentai.jpeg';
-                } elseif (str_contains($modalSearchText, 'bakar')) {
-                    $modalImage = 'dimsum bakar.jpeg';
-                } elseif (str_contains($modalSearchText, 'goreng') && str_contains($modalSearchText, 'mentai')) {
-                    if (str_contains($modalSearchText, '6')) {
-                        $modalImage = 'dimsum goreng mentai isi 6.jpeg';
-                    } elseif (str_contains($modalSearchText, '3')) {
-                        $modalImage = 'dimsum goreng mentai isi 3.jpeg';
-                    } else {
-                        $modalImage = file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
-                            ? 'dimsum goreng mentai isi 3.jpeg'
-                            : 'dimsum goreng mentai isi 6.jpeg';
-                    }
-                } elseif (str_contains($modalSearchText, 'goreng')) {
-                    if (str_contains($modalSearchText, '6')) {
-                        $modalImage = 'dimsum goreng isi 6.jpeg';
-                    } elseif (str_contains($modalSearchText, '3')) {
-                        $modalImage = 'dimsum goreng isi 3.jpeg';
-                    } else {
-                        $modalImage = file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
-                            ? 'dimsum goreng isi 3.jpeg'
-                            : 'dimsum goreng isi 6.jpeg';
-                    }
-                } elseif (str_contains($modalSearchText, 'mentai')) {
-                    if (str_contains($modalSearchText, '6')) {
-                        $modalImage = 'dimsum mentai isi 6.jpeg';
-                    } elseif (str_contains($modalSearchText, '3')) {
-                        $modalImage = 'dimsum mentai isi 3.jpeg';
-                    } else {
-                        $modalImage = 'dimsum mentai isi 6.jpeg';
-                    }
-                } elseif (str_contains($modalSearchText, 'ori') || str_contains($modalSearchText, 'original')) {
-                    if (str_contains($modalSearchText, '6')) {
-                        $modalImage = 'dimsum ori isi 6.jpeg';
-                    } elseif (str_contains($modalSearchText, '3')) {
-                        $modalImage = 'dimsum ori isi 3.jpeg';
-                    } else {
-                        $modalImage = 'dimsum ori isi 6.jpeg';
-                    }
-                }
-
-                $modalImagePath = $modalImage
-                    ? public_path('images/products/' . $modalImage)
-                    : null;
-
-                $modalImageExists = $modalImagePath && file_exists($modalImagePath);
-            @endphp
->>>>>>> d6e7adb36cac2768dd7b43f4866247d6c8157ff9
 
                 <div class="topbar-user">
 
@@ -524,12 +311,27 @@
 
                             @forelse($products as $product)
                                 @foreach($product->sizes as $size)
+                                    @php
+                                        $stockImage = $resolveProductImage($product->name ?? '', $size->name ?? '');
+                                        $stockImageExists = $stockImage && file_exists(public_path('images/products/' . $stockImage));
+                                    @endphp
+
                                     <tr>
                                         <td>{{ $no++ }}</td>
 
                                         <td>
                                             <div class="stock-product">
-                                                <div class="product-icon">🥟</div>
+                                                <div class="product-icon">
+                                                    @if($stockImageExists)
+                                                        <img
+                                                            src="{{ asset('images/products/' . rawurlencode($stockImage)) }}"
+                                                            alt="{{ $product->name }}"
+                                                            loading="lazy"
+                                                        >
+                                                    @else
+                                                        🥟
+                                                    @endif
+                                                </div>
                                                 <strong>{{ $product->name }}</strong>
                                             </div>
                                         </td>
@@ -638,30 +440,10 @@
                                 value="{{ request('tanggal_akhir') }}">
                         </div>
 
-<<<<<<< HEAD
                         <div class="filter-actions">
                             <button type="submit" class="btn-filter">
                                 <i class="bi bi-funnel"></i> Cari
                             </button>
-=======
-                                <div class="modal-product-info">
-                                    <div class="modal-product-icon">
-                                        @if($modalImageExists)
-                                            <img
-                                                src="{{ asset('images/products/' . rawurlencode($modalImage)) }}"
-                                                alt="{{ $product->name }}"
-                                                loading="lazy"
-                                            >
-                                        @else
-                                            🥟
-                                        @endif
-                                    </div>
-                                    <div>
-                                        <strong>{{ $product->name }}</strong>
-                                        <small>{{ $size->name }}</small>
-                                    </div>
-                                </div>
->>>>>>> d6e7adb36cac2768dd7b43f4866247d6c8157ff9
 
                             <a href="{{ route('admin.stok.index') }}" class="btn-reset">
                                 <i class="bi bi-arrow-counterclockwise"></i> Reset
@@ -778,6 +560,10 @@
 {{-- MODAL KELOLA STOK --}}
 @foreach($products as $product)
     @foreach($product->sizes as $size)
+        @php
+            $modalImage = $resolveProductImage($product->name ?? '', $size->name ?? '');
+            $modalImageExists = $modalImage && file_exists(public_path('images/products/' . $modalImage));
+        @endphp
 
         <div class="modal fade" id="modalStok{{ $size->id }}" tabindex="-1">
             <div class="modal-dialog modal-dialog-centered">
@@ -799,7 +585,17 @@
                         <div class="modal-body">
 
                             <div class="modal-product-info">
-                                <div class="modal-product-icon">🥟</div>
+                                <div class="modal-product-icon">
+                                    @if($modalImageExists)
+                                        <img
+                                            src="{{ asset('images/products/' . rawurlencode($modalImage)) }}"
+                                            alt="{{ $product->name }}"
+                                            loading="lazy"
+                                        >
+                                    @else
+                                        🥟
+                                    @endif
+                                </div>
                                 <div>
                                     <strong>{{ $product->name }}</strong>
                                     <small>{{ $size->name }}</small>
@@ -1379,14 +1175,13 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    flex-shrink: 0;
-    overflow: hidden;
+    width: 35px;
+    height: 35px;
     border-radius: 9px;
     background: #fff2e6;
-    border: 1px solid #f7dec8;
     font-size: 19px;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
 .product-icon img {
@@ -1674,14 +1469,13 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 48px;
-    height: 48px;
-    flex-shrink: 0;
-    overflow: hidden;
+    width: 45px;
+    height: 45px;
     background: #fff0e3;
-    border: 1px solid #f7dec8;
     border-radius: 12px;
     font-size: 24px;
+    overflow: hidden;
+    flex-shrink: 0;
 }
 
 .modal-product-icon img {

@@ -5,6 +5,7 @@
 @section('content')
 
 @php
+    $logoUrl = asset('images/logo/logo.jpeg');
     $metodeDipilih = strtolower(request('metode', $metodeAktif ?? 'semua'));
 
     if (!in_array($metodeDipilih, ['semua', 'cash', 'qris'])) {
@@ -17,7 +18,13 @@
     {{-- SIDEBAR --}}
     <aside class="admin-sidebar">
         <div class="sidebar-brand">
-            <div class="brand-icon">🥟</div>
+            <div class="brand-icon">
+                @if (file_exists(public_path('images/logo/logo.jpeg')))
+                    <img src="{{ $logoUrl }}" alt="Logo Dimsum Ranatavan">
+                @else
+                    🥟
+                @endif
+            </div>
             <div>
                 <h5>Ranatavan</h5>
                 <span>DIMSUM MANAGEMENT</span>
@@ -27,24 +34,33 @@
         <div class="sidebar-label">MENU KASIR</div>
 
         <nav class="sidebar-menu">
-            <a href="{{ route('kasir.dashboard') }}"
-               class="sidebar-link">
+            <a href="{{ route('kasir.dashboard') }}" class="sidebar-link">
                 <i class="bi bi-grid-1x2-fill"></i>
                 <span>Dashboard</span>
             </a>
 
-            <a href="{{ route('kasir.transaksi') }}"
-               class="sidebar-link">
+            <a href="{{ route('kasir.transaksi') }}" class="sidebar-link">
                 <i class="bi bi-cart-plus"></i>
                 <span>Transaksi Baru</span>
             </a>
 
-            <a href="{{ route('kasir.riwayat') }}"
-               class="sidebar-link active">
+            <a href="{{ route('kasir.riwayat') }}" class="sidebar-link active">
                 <i class="bi bi-receipt"></i>
                 <span>Riwayat Penjualan</span>
             </a>
         </nav>
+
+        <div class="sidebar-label mt-4">INFORMASI</div>
+
+        <div class="sidebar-info-box">
+            <div class="info-box-icon">
+                <i class="bi bi-cup-hot"></i>
+            </div>
+            <div>
+                <strong>Selamat Bekerja!</strong>
+                <p>Berikan pelayanan terbaik kepada pelanggan Ranatavan Dimsum.</p>
+            </div>
+        </div>
 
         <div class="sidebar-bottom">
             <div class="sidebar-profile">
@@ -84,8 +100,7 @@
                     {{ now()->translatedFormat('d F Y') }}
                 </div>
 
-                <a href="{{ route('kasir.dashboard') }}"
-                   class="btn-back-orange">
+                <a href="{{ route('kasir.dashboard') }}" class="btn-back-orange">
                     <i class="bi bi-arrow-left"></i>
                     Kembali
                 </a>
@@ -219,6 +234,7 @@
                                     <th>Dibayar</th>
                                     <th>Kembalian</th>
                                     <th>Status</th>
+                                    <th>Aksi</th>
                                 </tr>
                             </thead>
 
@@ -232,11 +248,35 @@
 
                                         $total = (float) $item->total_price;
 
-                                        $status = strtolower(
+                                        $statusPembayaran = strtolower(
                                             $item->payment->payment_status
-                                            ?? $item->status
                                             ?? 'pending'
                                         );
+
+                                        $statusOrder = strtolower(
+                                            $item->status ?? 'pending'
+                                        );
+
+                                        $sudahLunas = (
+                                            $statusPembayaran === 'success'
+                                            && $statusOrder === 'paid'
+                                        );
+
+                                        $status = $sudahLunas
+                                            ? 'success'
+                                            : (
+                                                $statusOrder === 'expired'
+                                                || $statusPembayaran === 'expired'
+                                                    ? 'expired'
+                                                    : (
+                                                        $statusOrder === 'failed'
+                                                        || $statusPembayaran === 'failed'
+                                                        || $statusPembayaran === 'deny'
+                                                        || $statusPembayaran === 'cancel'
+                                                            ? 'failed'
+                                                            : 'pending'
+                                                    )
+                                            );
 
                                         $dibayar = (float) (
                                             $item->amount_paid ?? 0
@@ -246,9 +286,7 @@
                                             $item->change_amount ?? 0
                                         );
 
-                                        // Jika QRIS sudah berhasil,
-                                        // nominal dibayar adalah total transaksi.
-                                        if ($metode === 'qris' && $status === 'success') {
+                                        if ($metode === 'qris' && $sudahLunas) {
                                             $dibayar = $total;
                                         }
                                     @endphp
@@ -297,7 +335,7 @@
                                         </td>
 
                                         <td>
-                                            @if($status === 'success' || $status === 'paid')
+                                            @if($status === 'success')
                                                 <span class="status-badge status-success">
                                                     Lunas
                                                 </span>
@@ -312,6 +350,22 @@
                                             @else
                                                 <span class="status-badge status-failed">
                                                     Gagal
+                                                </span>
+                                            @endif
+                                        </td>
+
+                                        {{-- AKSI STRUK --}}
+                                        <td>
+                                            @if($sudahLunas)
+                                                <a href="{{ route('kasir.transaksi.struk', $item->id) }}"
+                                                   class="history-receipt-btn"
+                                                   target="_blank">
+                                                    <i class="bi bi-receipt"></i>
+                                                    Lihat Struk
+                                                </a>
+                                            @else
+                                                <span class="history-no-receipt">
+                                                    Belum tersedia
                                                 </span>
                                             @endif
                                         </td>
@@ -382,18 +436,29 @@
     align-items: center;
     gap: 12px;
     padding: 0 9px;
-    margin-bottom: 42px;
+    margin-bottom: 32px;
 }
 
 .cashier-history-page .brand-icon {
     width: 47px;
     height: 47px;
     border-radius: 15px;
-    background: linear-gradient(135deg,#ff9d52,#e85f18);
+    background: #ffffff;
+    border: 1.5px solid #fce3d2;
+    box-shadow: 0 3px 10px rgba(240, 120, 40, .06);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 25px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.cashier-history-page .brand-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
 }
 
 .cashier-history-page .sidebar-brand h5 {
@@ -413,7 +478,7 @@
 
 .cashier-history-page .sidebar-label {
     padding: 0 12px;
-    margin-bottom: 12px;
+    margin-bottom: 10px;
 }
 
 .cashier-history-page .sidebar-menu {
@@ -437,6 +502,42 @@
 .cashier-history-page .sidebar-link.active {
     color: white;
     background: linear-gradient(120deg,#f58b3e,#e96620);
+}
+
+.cashier-history-page .sidebar-info-box {
+    background: #fff8f2;
+    border: 1px solid #f5e2d2;
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+}
+
+.cashier-history-page .info-box-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #ffead8;
+    color: var(--orange-dark);
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.cashier-history-page .sidebar-info-box strong {
+    display: block;
+    font-size: 12px;
+    color: var(--brown);
+    margin-bottom: 4px;
+}
+
+.cashier-history-page .sidebar-info-box p {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.45;
+    color: #968377;
 }
 
 .cashier-history-page .sidebar-bottom {
@@ -728,6 +829,33 @@
 
 .cashier-history-page .history-amount {
     color: var(--orange-dark);
+}
+
+/* TOMBOL LIHAT STRUK */
+.cashier-history-page .history-receipt-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #eaf7ef;
+    color: #1c7c43;
+    text-decoration: none;
+    font-size: 11px;
+    font-weight: 800;
+    transition: .2s;
+}
+
+.cashier-history-page .history-receipt-btn:hover {
+    background: #1c7c43;
+    color: white;
+}
+
+.cashier-history-page .history-no-receipt {
+    color: #a7958a;
+    font-size: 11px;
+    font-style: italic;
 }
 
 .cashier-history-page .history-empty-state {

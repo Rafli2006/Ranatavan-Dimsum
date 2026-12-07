@@ -22,8 +22,11 @@ class TransaksiController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Order::with(['payment', 'orderDetails'])
-            ->latest();
+        $query = Order::with([
+            'payment',
+            'orderDetails.product',
+            'orderDetails.productSize',
+        ])->latest();
 
         $metode = strtolower((string) $request->input('metode', 'semua'));
 
@@ -52,6 +55,31 @@ class TransaksiController extends Controller
                 ? $metode
                 : 'semua',
         ]);
+    }
+
+    /**
+     * Menampilkan struk transaksi.
+     */
+    public function receipt(Order $order)
+    {
+        $order->load([
+            'payment',
+            'orderDetails.product',
+            'orderDetails.productSize',
+            'user',
+        ]);
+
+        // Struk hanya bisa dibuka jika transaksi sudah lunas.
+        if (
+            $order->status !== 'paid' ||
+            $order->payment?->payment_status !== 'success'
+        ) {
+            return redirect()
+                ->route('kasir.riwayat')
+                ->with('error', 'Struk belum tersedia karena pembayaran belum lunas.');
+        }
+
+        return view('kasir.struk', compact('order'));
     }
 
     /**
@@ -195,8 +223,16 @@ class TransaksiController extends Controller
                 ];
             });
 
+            // ======================================
             // PEMBAYARAN CASH
+            // ======================================
+
             if ($metode === 'cash') {
+                $receiptUrl = route(
+                    'kasir.transaksi.struk',
+                    $result['order']->id
+                );
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Transaksi Cash berhasil disimpan.',
@@ -204,11 +240,15 @@ class TransaksiController extends Controller
                     'kode' => $result['invoice'],
                     'total' => $result['total'],
                     'kembalian' => $uangDiterima - $result['total'],
-                    'redirect_url' => route('kasir.riwayat'),
+                    'receipt_url' => $receiptUrl,
+                    'redirect_url' => $receiptUrl,
                 ], 201);
             }
 
+            // ======================================
             // PEMBAYARAN QRIS MIDTRANS
+            // ======================================
+
             try {
                 $snapItems = [];
 
@@ -280,6 +320,10 @@ class TransaksiController extends Controller
                 'kode' => $result['invoice'],
                 'snap_token' => $snapToken,
                 'total' => $result['total'],
+                'receipt_url' => route(
+                    'kasir.transaksi.struk',
+                    $result['order']->id
+                ),
                 'redirect_url' => route('kasir.riwayat'),
             ], 201);
 
@@ -393,7 +437,6 @@ class TransaksiController extends Controller
                 ], 400);
             }
 
-            // Verifikasi menggunakan Signature Secret Key Midtrans.
             $signatureSecretKey = config('services.midtrans.signature_key');
 
             if (!$signatureSecretKey) {

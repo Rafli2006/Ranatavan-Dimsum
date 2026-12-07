@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -104,7 +103,7 @@
             padding: 10px;
         }
 
-        .section-transfer td {
+        .section-qris td {
             background: #eaf2ff;
             color: #4779c9;
             font-weight: bold;
@@ -140,6 +139,38 @@
 
 <body>
 
+    @php
+        $isCashMethod = function ($order) {
+            $rawMethod = strtolower(trim(
+                $order->payment->payment_method
+                ?? $order->payment->method
+                ?? $order->payment_method
+                ?? ''
+            ));
+
+            return in_array($rawMethod, ['cash', 'tunai'], true);
+        };
+
+        $isQrisMethod = function ($order) {
+            $rawMethod = strtolower(trim(
+                $order->payment->payment_method
+                ?? $order->payment->method
+                ?? $order->payment_method
+                ?? ''
+            ));
+
+            return in_array($rawMethod, ['qris', 'qr_code', 'gopay', 'shopeepay', 'dana', 'ovo', 'midtrans'], true)
+                || str_contains($rawMethod, 'qris');
+        };
+
+        $transaksiCash = $orders->filter(fn ($order) => $isCashMethod($order));
+        $transaksiQris = $orders->filter(fn ($order) => $isQrisMethod($order));
+
+        $pendapatanCashPdf = (float) ($totalCash ?? $transaksiCash->sum('total_price'));
+        $pendapatanQrisPdf = (float) ($totalQris ?? ($totalTransfer ?? $transaksiQris->sum('total_price')));
+        $totalPendapatanPdf = (float) ($totalPendapatan ?? $orders->sum('total_price'));
+    @endphp
+
     <div class="header">
         <h1>RANATAVAN DIMSUM</h1>
         <p>LAPORAN PENJUALAN</p>
@@ -163,44 +194,34 @@
             <td>
                 <div class="summary-label">TOTAL PENDAPATAN</div>
                 <div class="summary-value">
-                    Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
+                    Rp {{ number_format($totalPendapatanPdf, 0, ',', '.') }}
                 </div>
             </td>
 
             <td>
                 <div class="summary-label">TRANSAKSI BERHASIL</div>
                 <div class="summary-value">
-                    {{ number_format($jumlahTransaksi, 0, ',', '.') }}
+                    {{ number_format($jumlahTransaksi ?? $orders->count(), 0, ',', '.') }}
                 </div>
             </td>
 
             <td>
                 <div class="summary-label">PENDAPATAN CASH</div>
                 <div class="summary-value">
-                    Rp {{ number_format($totalCash, 0, ',', '.') }}
+                    Rp {{ number_format($pendapatanCashPdf, 0, ',', '.') }}
                 </div>
             </td>
 
             <td>
-                <div class="summary-label">PENDAPATAN TRANSFER</div>
+                <div class="summary-label">PENDAPATAN QRIS</div>
                 <div class="summary-value">
-                    Rp {{ number_format($totalTransfer, 0, ',', '.') }}
+                    Rp {{ number_format($pendapatanQrisPdf, 0, ',', '.') }}
                 </div>
             </td>
         </tr>
     </table>
 
     <h3>Riwayat Transaksi Penjualan</h3>
-
-    @php
-        $transaksiCash = $orders->filter(function ($order) {
-            return strtolower(trim($order->payment->payment_method ?? '')) === 'cash';
-        });
-
-        $transaksiTransfer = $orders->filter(function ($order) {
-            return strtolower(trim($order->payment->payment_method ?? '')) === 'transfer';
-        });
-    @endphp
 
     {{-- SATU TABEL DENGAN DUA BAGIAN --}}
     <table class="transactions">
@@ -252,16 +273,16 @@
                     SUBTOTAL CASH
                 </td>
                 <td colspan="2">
-                    Rp {{ number_format($totalCash, 0, ',', '.') }}
+                    Rp {{ number_format($pendapatanCashPdf, 0, ',', '.') }}
                 </td>
             </tr>
 
-            {{-- BAGIAN TRANSFER --}}
-            <tr class="section-transfer">
-                <td colspan="7">PEMBAYARAN TRANSFER</td>
+            {{-- BAGIAN QRIS --}}
+            <tr class="section-qris">
+                <td colspan="7">PEMBAYARAN QRIS</td>
             </tr>
 
-            @forelse($transaksiTransfer as $index => $order)
+            @forelse($transaksiQris as $index => $order)
                 <tr>
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $order->invoice_number ?? 'INV-' . $order->id }}</td>
@@ -271,7 +292,7 @@
                             : '-' }}
                     </td>
                     <td>{{ $order->user->name ?? '-' }}</td>
-                    <td>Transfer</td>
+                    <td>QRIS</td>
                     <td>
                         Rp {{ number_format($order->total_price, 0, ',', '.') }}
                     </td>
@@ -280,17 +301,17 @@
             @empty
                 <tr>
                     <td colspan="7" class="empty">
-                        Belum ada transaksi pembayaran transfer.
+                        Belum ada transaksi pembayaran QRIS.
                     </td>
                 </tr>
             @endforelse
 
             <tr class="subtotal">
                 <td colspan="5" style="text-align:right;">
-                    SUBTOTAL TRANSFER
+                    SUBTOTAL QRIS
                 </td>
                 <td colspan="2">
-                    Rp {{ number_format($totalTransfer, 0, ',', '.') }}
+                    Rp {{ number_format($pendapatanQrisPdf, 0, ',', '.') }}
                 </td>
             </tr>
 
@@ -300,7 +321,7 @@
                     TOTAL PENDAPATAN KESELURUHAN
                 </td>
                 <td colspan="2">
-                    Rp {{ number_format($totalPendapatan, 0, ',', '.') }}
+                    Rp {{ number_format($totalPendapatanPdf, 0, ',', '.') }}
                 </td>
             </tr>
 
