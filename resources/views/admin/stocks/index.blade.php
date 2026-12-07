@@ -1,4 +1,3 @@
-
 @extends('layouts.master')
 
 @section('title', 'Manajemen Stok')
@@ -123,12 +122,75 @@
 
                     @forelse($products as $product)
                         @foreach($product->sizes as $size)
+                            @php
+                                $searchText = mb_strtolower(trim(($product->name ?? '') . ' ' . ($size->name ?? '')));
+                                $stockImage = null;
+
+                                if (str_contains($searchText, 'bakar') && str_contains($searchText, 'mentai')) {
+                                    $stockImage = 'dimsum bakar mentai.jpeg';
+                                } elseif (str_contains($searchText, 'bakar')) {
+                                    $stockImage = 'dimsum bakar.jpeg';
+                                } elseif (str_contains($searchText, 'goreng') && str_contains($searchText, 'mentai')) {
+                                    if (str_contains($searchText, '6')) {
+                                        $stockImage = 'dimsum goreng mentai isi 6.jpeg';
+                                    } elseif (str_contains($searchText, '3')) {
+                                        $stockImage = 'dimsum goreng mentai isi 3.jpeg';
+                                    } else {
+                                        $stockImage = file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
+                                            ? 'dimsum goreng mentai isi 3.jpeg'
+                                            : 'dimsum goreng mentai isi 6.jpeg';
+                                    }
+                                } elseif (str_contains($searchText, 'goreng')) {
+                                    if (str_contains($searchText, '6')) {
+                                        $stockImage = 'dimsum goreng isi 6.jpeg';
+                                    } elseif (str_contains($searchText, '3')) {
+                                        $stockImage = 'dimsum goreng isi 3.jpeg';
+                                    } else {
+                                        $stockImage = file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
+                                            ? 'dimsum goreng isi 3.jpeg'
+                                            : 'dimsum goreng isi 6.jpeg';
+                                    }
+                                } elseif (str_contains($searchText, 'mentai')) {
+                                    if (str_contains($searchText, '6')) {
+                                        $stockImage = 'dimsum mentai isi 6.jpeg';
+                                    } elseif (str_contains($searchText, '3')) {
+                                        $stockImage = 'dimsum mentai isi 3.jpeg';
+                                    } else {
+                                        $stockImage = 'dimsum mentai isi 6.jpeg';
+                                    }
+                                } elseif (str_contains($searchText, 'ori') || str_contains($searchText, 'original')) {
+                                    if (str_contains($searchText, '6')) {
+                                        $stockImage = 'dimsum ori isi 6.jpeg';
+                                    } elseif (str_contains($searchText, '3')) {
+                                        $stockImage = 'dimsum ori isi 3.jpeg';
+                                    } else {
+                                        $stockImage = 'dimsum ori isi 6.jpeg';
+                                    }
+                                }
+
+                                $stockImagePath = $stockImage
+                                    ? public_path('images/products/' . $stockImage)
+                                    : null;
+
+                                $stockImageExists = $stockImagePath && file_exists($stockImagePath);
+                            @endphp
+
                             <tr>
                                 <td>{{ $no++ }}</td>
 
                                 <td>
                                     <div class="stock-product">
-                                        <div class="product-icon">🥟</div>
+                                        <div class="product-icon">
+                                            @if($stockImageExists)
+                                                <img
+                                                    src="{{ asset('images/products/' . rawurlencode($stockImage)) }}"
+                                                    alt="{{ $product->name }}"
+                                                    loading="lazy"
+                                                >
+                                            @else
+                                                🥟
+                                            @endif
+                                        </div>
                                         <strong>{{ $product->name }}</strong>
                                     </div>
                                 </td>
@@ -343,6 +405,58 @@
     {{-- MODAL KELOLA STOK --}}
     @foreach($products as $product)
         @foreach($product->sizes as $size)
+            @php
+                $modalSearchText = mb_strtolower(trim(($product->name ?? '') . ' ' . ($size->name ?? '')));
+                $modalImage = null;
+
+                if (str_contains($modalSearchText, 'bakar') && str_contains($modalSearchText, 'mentai')) {
+                    $modalImage = 'dimsum bakar mentai.jpeg';
+                } elseif (str_contains($modalSearchText, 'bakar')) {
+                    $modalImage = 'dimsum bakar.jpeg';
+                } elseif (str_contains($modalSearchText, 'goreng') && str_contains($modalSearchText, 'mentai')) {
+                    if (str_contains($modalSearchText, '6')) {
+                        $modalImage = 'dimsum goreng mentai isi 6.jpeg';
+                    } elseif (str_contains($modalSearchText, '3')) {
+                        $modalImage = 'dimsum goreng mentai isi 3.jpeg';
+                    } else {
+                        $modalImage = file_exists(public_path('images/products/dimsum goreng mentai isi 3.jpeg'))
+                            ? 'dimsum goreng mentai isi 3.jpeg'
+                            : 'dimsum goreng mentai isi 6.jpeg';
+                    }
+                } elseif (str_contains($modalSearchText, 'goreng')) {
+                    if (str_contains($modalSearchText, '6')) {
+                        $modalImage = 'dimsum goreng isi 6.jpeg';
+                    } elseif (str_contains($modalSearchText, '3')) {
+                        $modalImage = 'dimsum goreng isi 3.jpeg';
+                    } else {
+                        $modalImage = file_exists(public_path('images/products/dimsum goreng isi 3.jpeg'))
+                            ? 'dimsum goreng isi 3.jpeg'
+                            : 'dimsum goreng isi 6.jpeg';
+                    }
+                } elseif (str_contains($modalSearchText, 'mentai')) {
+                    if (str_contains($modalSearchText, '6')) {
+                        $modalImage = 'dimsum mentai isi 6.jpeg';
+                    } elseif (str_contains($modalSearchText, '3')) {
+                        $modalImage = 'dimsum mentai isi 3.jpeg';
+                    } else {
+                        $modalImage = 'dimsum mentai isi 6.jpeg';
+                    }
+                } elseif (str_contains($modalSearchText, 'ori') || str_contains($modalSearchText, 'original')) {
+                    if (str_contains($modalSearchText, '6')) {
+                        $modalImage = 'dimsum ori isi 6.jpeg';
+                    } elseif (str_contains($modalSearchText, '3')) {
+                        $modalImage = 'dimsum ori isi 3.jpeg';
+                    } else {
+                        $modalImage = 'dimsum ori isi 6.jpeg';
+                    }
+                }
+
+                $modalImagePath = $modalImage
+                    ? public_path('images/products/' . $modalImage)
+                    : null;
+
+                $modalImageExists = $modalImagePath && file_exists($modalImagePath);
+            @endphp
 
             <div class="modal fade" id="modalStok{{ $size->id }}" tabindex="-1">
                 <div class="modal-dialog modal-dialog-centered">
@@ -364,7 +478,17 @@
                             <div class="modal-body">
 
                                 <div class="modal-product-info">
-                                    <div class="modal-product-icon">🥟</div>
+                                    <div class="modal-product-icon">
+                                        @if($modalImageExists)
+                                            <img
+                                                src="{{ asset('images/products/' . rawurlencode($modalImage)) }}"
+                                                alt="{{ $product->name }}"
+                                                loading="lazy"
+                                            >
+                                        @else
+                                            🥟
+                                        @endif
+                                    </div>
                                     <div>
                                         <strong>{{ $product->name }}</strong>
                                         <small>{{ $size->name }}</small>
@@ -677,11 +801,21 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 35px;
-    height: 35px;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    overflow: hidden;
     border-radius: 9px;
     background: #fff2e6;
+    border: 1px solid #f7dec8;
     font-size: 19px;
+}
+
+.product-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .size-label {
@@ -947,11 +1081,21 @@
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 45px;
-    height: 45px;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    overflow: hidden;
     background: #fff0e3;
+    border: 1px solid #f7dec8;
     border-radius: 12px;
     font-size: 24px;
+}
+
+.modal-product-icon img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
 }
 
 .modal-product-info strong,

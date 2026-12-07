@@ -3,16 +3,14 @@
 @section('title', 'Dashboard Admin')
 
 @section('content')
-
-<<<<<<< HEAD
 <div class="admin-dashboard" id="adminDashboard">
-=======
+
 @php
     $logoUrl = asset('images/logo/logo.jpeg');
 @endphp
 
 <div class="admin-dashboard">
->>>>>>> fc9f1ad75a7440a169eacd3ce056c09d775210b1
+
 
     {{-- SIDEBAR --}}
     <aside class="admin-sidebar">

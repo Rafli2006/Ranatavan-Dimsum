@@ -375,9 +375,7 @@
     background: #fff9f4;
     color: #38271f;
     font-family: 'DM Sans', Arial, sans-serif;
-
-    /* PERBAIKAN: menghilangkan jarak atas */
-    margin-top: -24px;
+    margin-top: 0;
 }
 
 /* SIDEBAR */
@@ -400,7 +398,7 @@
 }
 
 .variant-dashboard .brand-icon {
-    width: 47px;
+    width: 52px;
     height: 47px;
     border-radius: 15px;
     display: grid;
@@ -410,12 +408,13 @@
     background: #fff3eb;
     border: 1px solid #ffd8be;
     box-shadow: 0 5px 12px rgba(240,120,40,.16);
+    padding: 2px;
 }
 
 .variant-dashboard .brand-icon img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
 }
 
@@ -568,7 +567,7 @@
     min-height: 83px;
     background: white;
     border-bottom: 1px solid #f4e5d9;
-    padding: 15px 36px;
+    padding: 18px 36px 15px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1060,7 +1059,7 @@
     }
 
     .variant-dashboard .admin-topbar {
-        padding: 15px 22px;
+        padding: 18px 22px 15px;
     }
 }
 
@@ -1078,7 +1077,7 @@
 @media (max-width: 600px) {
     .variant-dashboard {
         display: block;
-        margin-top: -24px;
+        margin-top: 0;
     }
 
     .variant-dashboard .admin-sidebar {
@@ -1092,7 +1091,7 @@
     }
 
     .variant-dashboard .admin-topbar {
-        padding: 15px 18px;
+        padding: 18px 18px 15px;
     }
 
     .variant-dashboard .topbar-user {
