@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
-use App\Models\User;
 
 class AuthController extends Controller
 {
@@ -24,27 +22,39 @@ class AuthController extends Controller
         if (Auth::attempt($credentials)) {
             $request->session()->regenerate();
 
-            if (Auth::user()->status !== 'aktif') {
-                Auth::logout();
+            $user = Auth::user();
+
+            if ($user->status !== 'aktif') {
+                $this->forceLogout($request);
 
                 return back()->withErrors([
                     'email' => 'Akun kamu sedang tidak aktif.',
-                ]);
+                ])->onlyInput('email');
             }
 
-            if (Auth::user()->role === 'admin') {
+            // Cek kesesuaian jika user memilih tab khusus ('admin' atau 'kasir')
+            $selectedRole = $request->input('login_as');
+            if (in_array($selectedRole, ['admin', 'kasir'], true) && $user->role !== $selectedRole) {
+                $this->forceLogout($request);
+
+                return back()->withErrors([
+                    'email' => "Akun ini bukan akun {$selectedRole}. Silakan pilih tab login yang sesuai.",
+                ])->onlyInput('email');
+            }
+
+            if ($user->role === 'admin') {
                 return redirect()->route('admin.dashboard');
             }
 
-            if (Auth::user()->role === 'kasir') {
+            if ($user->role === 'kasir') {
                 return redirect()->route('kasir.dashboard');
             }
 
-            Auth::logout();
+            $this->forceLogout($request);
 
             return back()->withErrors([
                 'email' => 'Role akun tidak dikenali.',
-            ]);
+            ])->onlyInput('email');
         }
 
         return back()->withErrors([
@@ -54,11 +64,15 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $this->forceLogout($request);
 
         return redirect()->route('login');
+    }
+
+    private function forceLogout(Request $request): void
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
     }
 }

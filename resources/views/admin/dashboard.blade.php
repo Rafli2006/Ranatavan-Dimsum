@@ -4,7 +4,7 @@
 
 @section('content')
 
-<div class="admin-dashboard">
+<div class="admin-dashboard" id="adminDashboard">
 
     {{-- SIDEBAR --}}
     <aside class="admin-sidebar">
@@ -19,7 +19,8 @@
 
         <div class="sidebar-label">MENU UTAMA</div>
 
-        <nav class="sidebar-menu">
+        <nav class="sidebar-menu" id="sidebarMenuMain">
+            <div class="sidebar-hover-pill" aria-hidden="true"></div>
 
             <a href="{{ route('admin.dashboard') }}" class="sidebar-link active">
                 <i class="bi bi-grid-1x2-fill"></i>
@@ -50,14 +51,15 @@
 
         <div class="sidebar-label mt-4">LAINNYA</div>
 
-        <nav class="sidebar-menu">
+        <nav class="sidebar-menu" id="sidebarMenuSecondary">
+            <div class="sidebar-hover-pill" aria-hidden="true"></div>
 
             <a href="{{ route('admin.stok.index') }}" class="sidebar-link">
                 <i class="bi bi-boxes"></i>
                 <span>Manajemen Stok</span>
             </a>
 
-           <a href="{{ route('admin.laporan.index') }}" class="sidebar-link">
+            <a href="{{ route('admin.laporan.index') }}" class="sidebar-link">
                 <i class="bi bi-receipt"></i>
                 <span>Laporan Penjualan</span>
             </a>
@@ -395,6 +397,11 @@
                         <tbody>
 
                             @forelse ($recentProducts as $product)
+                                @php
+                                    $rawStatus = strtolower(trim((string) ($product->status ?? '')));
+                                    $isAvailable = in_array($rawStatus, ['active', 'aktif', 'tersedia', 'available', '1', 'true'], true)
+                                        || ((bool) ($product->is_active ?? false) === true);
+                                @endphp
 
                                 <tr>
 
@@ -428,11 +435,11 @@
 
                                     <td>
 
-                                        @if ($product->status === 'active')
+                                        @if ($isAvailable)
 
                                             <span class="status-badge status-active">
                                                 <i class="bi bi-check-circle-fill"></i>
-                                                Aktif
+                                                Tersedia
                                             </span>
 
                                         @else
@@ -560,6 +567,43 @@ document.addEventListener('DOMContentLoaded', function () {
             closeLogoutModal();
         }
     });
+
+    // Sliding hover pill pada sidebar menus
+    document.querySelectorAll('.admin-sidebar .sidebar-menu').forEach(function (menu) {
+        const pill = menu.querySelector('.sidebar-hover-pill');
+        const links = Array.from(menu.querySelectorAll('.sidebar-link'));
+        if (!pill || !links.length) return;
+
+        function movePill(target, instant) {
+            const menuRect = menu.getBoundingClientRect();
+            const linkRect = target.getBoundingClientRect();
+            const top = linkRect.top - menuRect.top;
+
+            if (instant) pill.style.transition = 'none';
+            pill.style.opacity = '1';
+            pill.style.width = linkRect.width + 'px';
+            pill.style.height = linkRect.height + 'px';
+            pill.style.transform = 'translate3d(0, ' + top + 'px, 0)';
+
+            if (instant) {
+                pill.getBoundingClientRect();
+                pill.style.transition = '';
+            }
+        }
+
+        links.forEach(function (link) {
+            link.addEventListener('mouseenter', function () {
+                links.forEach(function (item) { item.classList.remove('is-hovered'); });
+                this.classList.add('is-hovered');
+                movePill(this, false);
+            });
+        });
+
+        menu.addEventListener('mouseleave', function () {
+            links.forEach(function (item) { item.classList.remove('is-hovered'); });
+            pill.style.opacity = '0';
+        });
+    });
 });
 </script>
 
@@ -580,6 +624,7 @@ document.addEventListener('DOMContentLoaded', function () {
     --brown: #713d25;
     --text: #38271f;
     --muted: #9b8980;
+    --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
 
     min-height: 100vh;
     display: flex;
@@ -647,12 +692,32 @@ document.addEventListener('DOMContentLoaded', function () {
 }
 
 .sidebar-menu {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
+.sidebar-hover-pill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 45px;
+    border-radius: 10px;
+    background: #ffe8d6;
+    border: 1.5px solid #ff9d52;
+    box-shadow: 0 6px 16px rgba(240, 120, 40, 0.16);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0;
+    will-change: transform, width, height, opacity;
+    transition: transform 0.32s var(--ease-smooth), width 0.26s var(--ease-smooth), height 0.26s var(--ease-smooth), opacity 0.2s ease;
+}
+
 .sidebar-link {
+    position: relative;
+    z-index: 1;
     min-height: 45px;
     padding: 0 12px;
     display: flex;
@@ -663,17 +728,29 @@ document.addEventListener('DOMContentLoaded', function () {
     font-size: 13px;
     font-weight: 600;
     border-radius: 10px;
-    transition: .2s ease;
+    transition: color 0.22s var(--ease-smooth), background 0.22s ease;
 }
 
 .sidebar-link i {
     font-size: 17px;
     width: 20px;
     text-align: center;
+    transition: transform 0.26s var(--ease-smooth), color 0.22s ease;
 }
 
-.sidebar-link:hover {
-    background: #fff1e5;
+.sidebar-link span {
+    position: relative;
+    z-index: 1;
+}
+
+.sidebar-link:hover,
+.sidebar-link.is-hovered {
+    color: var(--orange-dark);
+}
+
+.sidebar-link:hover i,
+.sidebar-link.is-hovered i {
+    transform: translate3d(2px, 0, 0) scale(1.08);
     color: var(--orange-dark);
 }
 
@@ -681,6 +758,10 @@ document.addEventListener('DOMContentLoaded', function () {
     background: linear-gradient(110deg, #f07828, #ff9d52);
     color: white;
     box-shadow: 0 6px 14px rgba(240,120,40,.22);
+}
+
+.sidebar-link.active i {
+    color: white;
 }
 
 .disabled-link {
@@ -1262,7 +1343,9 @@ document.addEventListener('DOMContentLoaded', function () {
 }
 
 .status-badge {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     padding: 5px 9px;
     border-radius: 20px;
     font-size: 9px;
@@ -1417,172 +1500,33 @@ document.addEventListener('DOMContentLoaded', function () {
     color: #ffffff;
 }
 
-.logout-primary-btn:hover {
-    background: #d9661a;
-}
-
-/* =====================================
-   RESPONSIVE
-===================================== */
-
-@media (max-width: 1200px) {
-
+@media (max-width: 1100px) {
     .stats-grid,
     .quick-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-
-    .welcome-decoration {
-        right: 15px;
-        opacity: .7;
-    }
-
 }
 
-@media (max-width: 850px) {
-
-    .admin-sidebar {
-        width: 215px;
-        min-width: 215px;
-    }
-
-    .dashboard-content {
-        padding: 24px 20px;
-    }
-
-    .admin-topbar {
-        padding: 15px 20px;
-    }
-
-    .topbar-date {
-        display: none;
-    }
-
-}
-
-@media (max-width: 600px) {
-
+@media (max-width: 768px) {
     .admin-dashboard {
-        display: block;
+        flex-direction: column;
     }
 
     .admin-sidebar {
         width: 100%;
         min-width: 0;
-        padding: 15px;
+        border-right: 0;
+        border-bottom: 1px solid #f4e5d9;
     }
-
-    .sidebar-brand {
-        padding-bottom: 15px;
-    }
-
-    .sidebar-menu {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .sidebar-label {
-        margin-top: 12px;
-    }
-
-    .sidebar-link {
-        font-size: 11px;
-        padding: 9px;
-    }
-
-    .sidebar-bottom {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-    }
-
-    .sidebar-profile {
-        padding: 0;
-    }
-
-    .sidebar-bottom form {
-        width: 110px;
-    }
-
-    .admin-topbar {
-        min-height: 65px;
-    }
-
-    .topbar-user {
-        display: none;
-    }
-
-    .dashboard-content {
-        padding: 18px 14px;
-    }
-
-    .welcome-banner {
-        min-height: 215px;
-        padding: 23px 20px;
-    }
-
-    .welcome-banner p {
-        max-width: 100%;
-    }
-
-    .welcome-decoration {
-        opacity: .16;
-        right: -60px;
-    }
-
-    .stats-grid,
-    .quick-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 10px;
-    }
-
-    .stat-card {
-        padding: 14px;
-    }
-
-    .stat-card h2 {
-        font-size: 24px;
-    }
-
-    .quick-card {
-        align-items: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .quick-info {
-        width: calc(100% - 50px);
-    }
-
-    .quick-arrow {
-        display: none;
-    }
-
-    .section-heading h4 {
-        font-size: 16px;
-    }
-
-    .overview-date {
-        display: none;
-    }
-
-    .dashboard-footer {
-        font-size: 9px;
-    }
-
-}
-
-@media (max-width: 380px) {
 
     .stats-grid,
     .quick-grid {
         grid-template-columns: 1fr;
     }
 
-    .welcome-banner h1 {
-        font-size: 23px;
+    .welcome-decoration {
+        display: none;
     }
-
 }
 
 </style>

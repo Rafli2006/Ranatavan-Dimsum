@@ -35,9 +35,10 @@
             --shadow: 0 8px 30px rgba(74, 48, 29, 0.06);
             --shadow-hover: 0 14px 35px rgba(74, 48, 29, 0.11);
             --radius: 16px;
+            --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
         }
 
-        * {
+        *, *::before, *::after {
             box-sizing: border-box;
         }
 
@@ -83,12 +84,15 @@
         /* SIDEBAR */
 
         .sidebar {
+            position: relative;
             background: linear-gradient(180deg, #70452c 0%, #4e3020 100%);
             min-height: calc(100vh - 56px);
             padding: 25px 16px;
         }
 
         .sidebar a {
+            position: relative;
+            z-index: 1;
             display: flex;
             align-items: center;
             gap: 12px;
@@ -102,7 +106,8 @@
             transition: all .25s ease;
         }
 
-        .sidebar a:hover {
+        .sidebar a:hover,
+        .sidebar a.is-hovered {
             background: rgba(255, 255, 255, .13);
             color: white;
             transform: translateX(3px);
@@ -116,12 +121,48 @@
         }
 
         .sidebar-heading {
+            position: relative;
+            z-index: 1;
             color: #d9b99a;
             font-size: 10px;
             font-weight: 800;
             letter-spacing: 1.6px;
             padding: 0 12px;
             margin: 22px 0 12px;
+        }
+
+        /* SLIDING HOVER PILL (ADMIN & KASIR SIDEBARS) */
+
+        .sidebar-menu {
+            position: relative;
+        }
+
+        .sidebar-hover-pill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 45px;
+            border-radius: 10px;
+            background: #ffe8d6 !important;
+            border: 1.5px solid #ff9d52 !important;
+            box-shadow: 0 6px 16px rgba(240, 120, 40, 0.16) !important;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0;
+            will-change: transform, width, height, opacity;
+            transition:
+                transform 0.32s var(--ease-smooth),
+                width 0.26s var(--ease-smooth),
+                height 0.26s var(--ease-smooth),
+                opacity 0.2s ease;
+        }
+
+        .sidebar-menu .sidebar-link,
+        .sidebar-menu .sidebar-link i,
+        .sidebar-menu .sidebar-link span {
+            position: relative;
+            z-index: 1;
         }
 
         /* CONTENT */
@@ -363,7 +404,6 @@
                 padding: 16px;
             }
         }
-
     </style>
 
     @stack('styles')
@@ -375,6 +415,47 @@
 
     {{-- Bootstrap JS --}}
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.sidebar-menu').forEach(function (menu) {
+                let pill = menu.querySelector('.sidebar-hover-pill');
+                if (!pill) {
+                    pill = document.createElement('div');
+                    pill.className = 'sidebar-hover-pill';
+                    pill.setAttribute('aria-hidden', 'true');
+                    menu.prepend(pill);
+                }
+
+                const links = Array.from(menu.querySelectorAll('.sidebar-link'));
+                if (!links.length) return;
+
+                function movePill(target) {
+                    const menuRect = menu.getBoundingClientRect();
+                    const linkRect = target.getBoundingClientRect();
+                    const top = linkRect.top - menuRect.top;
+
+                    pill.style.opacity = '1';
+                    pill.style.width = linkRect.width + 'px';
+                    pill.style.height = linkRect.height + 'px';
+                    pill.style.transform = 'translate3d(0, ' + top + 'px, 0)';
+                }
+
+                links.forEach(function (link) {
+                    link.addEventListener('mouseenter', function () {
+                        links.forEach(function (item) { item.classList.remove('is-hovered'); });
+                        this.classList.add('is-hovered');
+                        movePill(this);
+                    });
+                });
+
+                menu.addEventListener('mouseleave', function () {
+                    links.forEach(function (item) { item.classList.remove('is-hovered'); });
+                    pill.style.opacity = '0';
+                });
+            });
+        });
+    </script>
 
     @stack('scripts')
 
